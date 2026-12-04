@@ -78,9 +78,9 @@ do
 		local Wave2 = (math.sin(t * math.pi * 2 + 1.6) + 1) * 0.5
 		local Wave3 = (math.sin(t * math.pi * 2 + 3.2) + 1) * 0.5
 		local Wave4 = (math.sin(t * math.pi * 2 + 4.8) + 1) * 0.5
-		local DarkShine  = Darken(Theme.Accent, 0.78)
+		local DarkShine  = Darken(Theme.Accent, 0.50)
 		local MidShine   = Theme.Accent
-		local LightShine = Lighten(Theme.Accent, 0.88)
+		local LightShine = Lighten(Theme.Accent, 0.30)
 		return ColorSequence.new({
 			ColorSequenceKeypoint.new(0, DarkShine:Lerp(LightShine, Wave1)),
 			ColorSequenceKeypoint.new(0.33, MidShine:Lerp(DarkShine, Wave2)),
@@ -555,15 +555,35 @@ do
 		Library.ScreenGui.DescendantAdded:Connect(function(inst)
 			task.defer(function()
 				if getgenv().YX_BeautyEnabled == false then return end
+				if not inst.Parent then return end
+
 				pcall(BeautifyComponent, inst)
 				if inst:IsA("TextButton") and inst.Size.Y.Offset == 40 then
 					pcall(StyleTabButton, inst)
 				end
+
+				--// 子节点一起处理，避免嵌套控件等一轮
+				for _, c in ipairs(inst:GetDescendants()) do
+					pcall(BeautifyComponent, c)
+				end
+
+				--// 后续补挂的 UIStroke / UICorner 也要立刻跟上
+				inst.ChildAdded:Connect(function(child)
+					if getgenv().YX_BeautyEnabled == false then return end
+					if child:IsA("UICorner") or child:IsA("UIStroke")
+						or child:IsA("UIPadding") or child:IsA("UIGradient") then
+						task.defer(function()
+							if inst.Parent then
+								pcall(BeautifyComponent, inst)
+							end
+						end)
+					end
+				end)
 			end)
 		end)
 
 		while true do
-			task.wait(3)
+			task.wait(1)
 			if Library.Unloaded then break end
 			if getgenv().YX_BeautyEnabled == false then
 				pcall(stripAllBeauty)
@@ -601,7 +621,135 @@ do
 				end
 			end
 
+			if Library.__YXBGRefresh then
+				pcall(Library.__YXBGRefresh)
+			end
+
 			return res
 		end
 	end
+end
+
+--// ============================================================
+--//  背景图：自己下载 + getcustomasset，绕开库的 HasBackgroundImage
+--//  开关只切 ImageTransparency，URL 只在变化时重设
+--// ============================================================
+do
+	local BG_ALPHA = 0.75
+	local BG_ENABLED_FILE = "YX_Background_Enabled.txt"
+
+	local bgEnabled = true
+	do
+		local v = nil
+		if isfile and readfile and isfile(BG_ENABLED_FILE) then
+			local ok, data = pcall(readfile, BG_ENABLED_FILE)
+			if ok and type(data) == "string" then
+				v = data:gsub("%s", "")
+			end
+		end
+		if v == "0" then bgEnabled = false end
+	end
+
+	local bgLayer = nil
+	local bgLastUrl = nil
+	local assetCache = {}
+
+	local function GetBackgroundLayer()
+		if bgLayer and bgLayer.Parent then return bgLayer end
+		bgLayer = nil
+		local sg = Library.ScreenGui
+		if not sg then return nil end
+		for _, d in ipairs(sg:GetChildren()) do
+			if d:IsA("ImageLabel") then
+				bgLayer = d
+				return d
+			end
+		end
+	end
+
+	local function ResolveUrl()
+		local sch = Library.Scheme
+		local u = sch and sch.BackgroundImage
+		if type(u) ~= "string" then return "" end
+		u = u:match("^%s*(.-)%s*$")
+		if u == "" then return "" end
+		if u:match("^%d+$") then return "rbxassetid://" .. u end
+		return u
+	end
+
+	--// http(s) -> 本地缓存文件 -> getcustomasset 生成可用资源
+	local function ToAsset(url)
+		if url == "" then return nil end
+		if url:match("^rbxassetid://") or url:match("^rbxasset://")
+			or url:match("^rbxthumb://") or url:match("^content://") then
+			return url
+		end
+		if not (getcustomasset and writefile and isfile) then
+			return nil
+		end
+		if assetCache[url] then return assetCache[url] end
+
+		local name = "YX_BG_" .. tostring(#url) .. ".png"
+		local has = false
+		pcall(function() has = isfile(name) end)
+		if not has then
+			local ok = pcall(function()
+				writefile(name, game:HttpGet(url))
+			end)
+			if not ok then return nil end
+		end
+
+		local ok2, id = pcall(getcustomasset, name)
+		if ok2 and type(id) == "string" and id ~= "" then
+			assetCache[url] = id
+			return id
+		end
+		return nil
+	end
+
+	local function ApplyBackground()
+		local layer = GetBackgroundLayer()
+		if not layer then return end
+
+		local url = ResolveUrl()
+
+		if url ~= "" and url ~= bgLastUrl then
+			bgLastUrl = url
+			local img = ToAsset(url)
+			if img then
+				pcall(Library.SetBackgroundImage, Library, img)
+			else
+				warn("[YX] 背景图转资源失败，执行器可能缺少 getcustomasset")
+			end
+		end
+
+		layer = GetBackgroundLayer()
+		if layer then
+			local show = bgEnabled and layer.Image ~= ""
+			layer.ImageTransparency = show and BG_ALPHA or 1
+		end
+	end
+
+	Library.__YXBGRefresh = ApplyBackground
+	Library.SetBackgroundEnabled = function(v)
+		bgEnabled = v == true
+		if writefile then
+			pcall(writefile, BG_ENABLED_FILE, bgEnabled and "1" or "0")
+		end
+		ApplyBackground()
+	end
+	Library.GetBackgroundEnabled = function()
+		return bgEnabled
+	end
+
+	task.spawn(function()
+		for _ = 1, 100 do
+			if GetBackgroundLayer() then break end
+			task.wait(0.1)
+		end
+		while not Library.Unloaded do
+			pcall(ApplyBackground)
+			task.wait(0.5)
+		end
+	end)
 end
