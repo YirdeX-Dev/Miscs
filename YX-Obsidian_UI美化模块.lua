@@ -3,6 +3,7 @@ local Library = getgenv().YX_Library or getgenv().Library
 
 local YXFillTop = Color3.fromRGB(150, 150, 150)
 local YXFillBottom = Color3.fromRGB(255, 255, 255)
+local YXStrokeThickness = 1
 
 local function MakeVerticalFill()
 	return ColorSequence.new({
@@ -25,8 +26,21 @@ if not BorderGrads then
 	Library.__YXBorderGrads = BorderGrads
 end
 
+-- 判断某个 GuiObject 是否已经拥有"流光文本渐变"（库/其它脚本挂的），有就绝不覆盖
+local function HasForeignGradient(gui)
+	for _, child in ipairs(gui:GetChildren()) do
+		if child:IsA("UIGradient") and child.Name ~= "YX_FillGrad"
+			and child.Name ~= "YX_BorderGrad"
+			and child.Name ~= "YX_TabBorderGrad"
+			and child.Name ~= "YX_DividerGrad" then
+			return true
+		end
+	end
+	return false
+end
+
 local function ApplyFillGradient(gui, top)
-	if not gui then return end
+	if not gui or HasForeignGradient(gui) then return end
 	local g = gui:FindFirstChild("YX_FillGrad")
 	if not g then
 		g = Instance.new("UIGradient")
@@ -38,19 +52,24 @@ local function ApplyFillGradient(gui, top)
 		ColorSequenceKeypoint.new(0, top or YXFillTop),
 		ColorSequenceKeypoint.new(1, YXFillBottom),
 	})
+	-- 关键修复：填充渐变只影响背景，不接管文字颜色/透明度
+	if gui:IsA("TextLabel") or gui:IsA("TextButton") or gui:IsA("TextBox") then
+		g.Transparency = NumberSequence.new(0)
+	end
 end
 
 local function ForceWhiteStroke(stroke, thickness)
 	if not stroke then return end
 	stroke.Color = Color3.new(1, 1, 1)
-	if thickness then
-		stroke.Thickness = thickness
+	stroke.Thickness = thickness or YXStrokeThickness
+	local reg = Library.Registry
+	if reg and reg[stroke] then
+		pcall(function()
+			reg[stroke].Color = function()
+				return Color3.new(1, 1, 1)
+			end
+		end)
 	end
-	pcall(function()
-		Library.Registry[stroke].Color = function()
-			return Color3.new(1, 1, 1)
-		end
-	end)
 end
 
 local function StyleTabButton(TabButton)
@@ -63,7 +82,7 @@ local function StyleTabButton(TabButton)
 		BorderStroke.Parent = TabButton
 	end
 	BorderStroke.Color = Color3.fromRGB(255, 255, 255)
-	BorderStroke.Thickness = 3.5
+	BorderStroke.Thickness = YXStrokeThickness
 	BorderStroke.Transparency = 0.35
 	BorderStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 
@@ -89,7 +108,7 @@ local function BeautifyComponent(inst)
 		and inst:FindFirstChildOfClass("UICorner") then
 		ApplyFillGradient(inst, Color3.fromRGB(0, 0, 0))
 		local stroke = inst:FindFirstChildOfClass("UIStroke")
-		ForceWhiteStroke(stroke, 3.5)
+		ForceWhiteStroke(stroke, YXStrokeThickness)
 		local bg = stroke:FindFirstChild("YX_BorderGrad")
 		if not bg then
 			bg = Instance.new("UIGradient")
@@ -107,7 +126,7 @@ local function BeautifyComponent(inst)
 		and inst:FindFirstChildOfClass("UIStroke") then
 		ApplyFillGradient(inst, Color3.fromRGB(0, 0, 0))
 		local stroke = inst:FindFirstChildOfClass("UIStroke")
-		ForceWhiteStroke(stroke, 3.5)
+		ForceWhiteStroke(stroke, YXStrokeThickness)
 		local bg = stroke:FindFirstChild("YX_BorderGrad")
 		if not bg then
 			bg = Instance.new("UIGradient")
@@ -177,19 +196,22 @@ local function EnsureBorderAnimation()
 	local conn = Library.__YXBorderAnimConn
 	if conn and conn.Connected then return end
 	Library.__YXBorderAnimConn = RunSvc.RenderStepped:Connect(function()
-		pcall(function()
-			if Library.Unloaded then return end
-			local grads = Library.__YXBorderGrads
-			if not grads then return end
-			local rot = (tick() * 60) % 360
-			for grad in pairs(grads) do
-				if grad.Parent then
-					grad.Rotation = rot
-				else
-					grads[grad] = nil
-				end
+		if Library.Unloaded then
+			local c = Library.__YXBorderAnimConn
+			if c then c:Disconnect() end
+			Library.__YXBorderAnimConn = nil
+			return
+		end
+		local grads = Library.__YXBorderGrads
+		if not grads then return end
+		local rot = (tick() * 60) % 360
+		for grad in pairs(grads) do
+			if grad.Parent then
+				grad.Rotation = rot
+			else
+				grads[grad] = nil
 			end
-		end)
+		end
 	end)
 end
 
@@ -200,9 +222,6 @@ local function stripAllBeauty()
 		Library.__YXBorderAnimConn = nil
 	end)
 	pcall(function()
-		if Library.__YXBorderGrads then table.clear(Library.__YXBorderGrads) end
-	end)
-	pcall(function()
 		if not Library.ScreenGui then return end
 		for _, d in ipairs(Library.ScreenGui:GetDescendants()) do
 			if d.Name == "YX_FillGrad" or d.Name == "YX_BorderGrad"
@@ -211,6 +230,9 @@ local function stripAllBeauty()
 				d:Destroy()
 			end
 		end
+	end)
+	pcall(function()
+		if Library.__YXBorderGrads then table.clear(Library.__YXBorderGrads) end
 	end)
 end
 
@@ -263,4 +285,4 @@ task.spawn(function()
 			pcall(applyAll)
 		end
 	end
-end) 
+end)
