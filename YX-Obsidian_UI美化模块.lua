@@ -16,25 +16,76 @@ if not Library then
 end
 
 --// ============================================================
+--//  主题色（跟随 Library.Scheme，切主题自动变）
+--// ============================================================
+local Theme = {}
+do
+	local s = Library.Scheme or {}
+	Theme.Accent     = s.AccentColor     or Color3.fromRGB(125, 85, 255)
+	Theme.Main       = s.MainColor       or Color3.fromRGB(25, 25, 25)
+	Theme.Background = s.BackgroundColor or Color3.fromRGB(0, 0, 0)
+	Theme.Outline    = s.OutlineColor    or Color3.fromRGB(40, 40, 40)
+	Theme.Font       = s.FontColor       or Color3.fromRGB(255, 255, 255)
+end
+
+local function RefreshTheme()
+	local s = Library.Scheme
+	if not s then return end
+	if s.AccentColor     then Theme.Accent     = s.AccentColor end
+	if s.MainColor       then Theme.Main       = s.MainColor end
+	if s.BackgroundColor then Theme.Background = s.BackgroundColor end
+	if s.OutlineColor    then Theme.Outline    = s.OutlineColor end
+	if s.FontColor       then Theme.Font       = s.FontColor end
+end
+
+local function Darken(c, amt)
+	return c:Lerp(Color3.new(0, 0, 0), math.clamp(amt, 0, 1))
+end
+
+local function Lighten(c, amt)
+	return c:Lerp(Color3.new(1, 1, 1), math.clamp(amt, 0, 1))
+end
+
+--// 填充渐变：主题深色 -> 主题亮色
+local function MakeFillSequence(top)
+	local From = top or Darken(Theme.Accent, 0.65)
+	local To   = Lighten(Theme.Accent, 0.45)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, From),
+		ColorSequenceKeypoint.new(1, To),
+	})
+end
+
+--// 边框渐变：主题亮 -> 主题底 -> 主题亮
+local function MakeThemeBorderSequence()
+	local Edge = Lighten(Theme.Accent, 0.55)
+	local Core = Darken(Theme.Main, 0.35)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Edge),
+		ColorSequenceKeypoint.new(0.5, Core),
+		ColorSequenceKeypoint.new(1, Edge),
+	})
+end
+
+--// ============================================================
 --//  第一部分：流光文本
 --// ============================================================
 do
-	--// 原版配色常量
-	local BWWhite = Color3.fromRGB(255, 255, 255)
-	local BWGray  = Color3.fromRGB(160, 160, 160)
-	local BWBlack = Color3.fromRGB(20, 20, 20)
-
+	--// 流光配色：跟随主题（每次调用现读 Theme，切主题即时生效）
 	local function MakeBlackWhiteGradient(Shift)
 		local t = Shift % 1
 		local Wave1 = (math.sin(t * math.pi * 2) + 1) * 0.5
 		local Wave2 = (math.sin(t * math.pi * 2 + 1.6) + 1) * 0.5
 		local Wave3 = (math.sin(t * math.pi * 2 + 3.2) + 1) * 0.5
 		local Wave4 = (math.sin(t * math.pi * 2 + 4.8) + 1) * 0.5
+		local DarkShine  = Darken(Theme.Accent, 0.78)
+		local MidShine   = Theme.Accent
+		local LightShine = Lighten(Theme.Accent, 0.88)
 		return ColorSequence.new({
-			ColorSequenceKeypoint.new(0, BWBlack:Lerp(BWWhite, Wave1)),
-			ColorSequenceKeypoint.new(0.33, BWGray:Lerp(BWBlack, Wave2)),
-			ColorSequenceKeypoint.new(0.66, BWBlack:Lerp(BWWhite, Wave3)),
-			ColorSequenceKeypoint.new(1, BWWhite:Lerp(BWBlack, Wave4)),
+			ColorSequenceKeypoint.new(0, DarkShine:Lerp(LightShine, Wave1)),
+			ColorSequenceKeypoint.new(0.33, MidShine:Lerp(DarkShine, Wave2)),
+			ColorSequenceKeypoint.new(0.66, DarkShine:Lerp(LightShine, Wave3)),
+			ColorSequenceKeypoint.new(1, LightShine:Lerp(DarkShine, Wave4)),
 		})
 	end
 
@@ -224,8 +275,7 @@ end
 --//  第二部分：美化补丁
 --// ============================================================
 do
-	local YXFillTop = Color3.fromRGB(150, 150, 150)
-	local YXFillBottom = Color3.fromRGB(255, 255, 255)
+	--// 配色不再写死，统一走 MakeFillSequence / MakeThemeBorderSequence
 
 	--// 默认厚度（恢复原值 3.5）
 	local YXDefaultThickness = 3.5
@@ -233,11 +283,7 @@ do
 	local YXDraggableThickness = 1
 
 	local function MakeTabBorderGradient()
-		return ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(18, 18, 18)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-		})
+		return MakeThemeBorderSequence()
 	end
 
 	local BorderGrads = Library.__YXBorderGrads
@@ -298,10 +344,7 @@ do
 			g.Rotation = 90
 			g.Parent = gui
 		end
-		g.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, top or YXFillTop),
-			ColorSequenceKeypoint.new(1, YXFillBottom),
-		})
+		g.Color = MakeFillSequence(top)
 	end
 
 	local function ForceWhiteStroke(stroke, thickness)
@@ -530,4 +573,35 @@ do
 			end
 		end
 	end)
+end
+
+--// ============================================================
+--//  主题切换：刷新所有已挂渐变与描边
+--// ============================================================
+do
+	local original = Library.UpdateColorsUsingRegistry
+	if type(original) == "function" and not Library.__YXThemePatched then
+		Library.__YXThemePatched = true
+		Library.UpdateColorsUsingRegistry = function(self, ...)
+			local res = original(self, ...)
+			RefreshTheme()
+
+			local sg = Library.ScreenGui
+			if not sg then return res end
+
+			for _, d in ipairs(sg:GetDescendants()) do
+				if d:IsA("UIGradient") then
+					if d.Name == "YX_FillGrad" then
+						d.Color = MakeFillSequence()
+					elseif d.Name == "YX_BorderGrad" or d.Name == "YX_TabBorderGrad" then
+						d.Color = MakeThemeBorderSequence()
+					end
+				elseif d:IsA("UIStroke") and d.Name == "YX_TabBorder" then
+					d.Color = Lighten(Theme.Accent, 0.6)
+				end
+			end
+
+			return res
+		end
+	end
 end
