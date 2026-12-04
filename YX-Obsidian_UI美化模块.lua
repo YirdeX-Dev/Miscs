@@ -717,7 +717,12 @@ do
 
 		if assetCache[url] then return assetCache[url] end
 
-		local name = "YX_BG_" .. tostring(#url) .. ".png"
+		--// 用 URL 哈希做文件名，避免不同链接长度相同时复用旧图
+		local h = 0
+		for i = 1, #url do
+			h = (h * 31 + url:byte(i)) % 2147483647
+		end
+		local name = "YX_BG_" .. tostring(h) .. ".png"
 		local has = false
 		pcall(function() has = isfile(name) end)
 
@@ -743,6 +748,16 @@ do
 
 		assetCache[url] = id
 		return id
+	end
+
+	--// 单一出口决定背景层透明度，任何外部改动都会被这里纠正
+	local function EnforceTransparency()
+		local layer = GetBackgroundLayer()
+		if not layer then return end
+		local want = (bgEnabled and layer.Image ~= "") and BG_ALPHA or 1
+		if layer.ImageTransparency ~= want then
+			layer.ImageTransparency = want
+		end
 	end
 
 	local function ApplyBackground()
@@ -774,8 +789,7 @@ do
 				pcall(Library.SetBackgroundImage, Library, bgAssetImage)
 			end
 
-			local show = bgEnabled and layer.Image ~= ""
-			layer.ImageTransparency = show and BG_ALPHA or 1
+			EnforceTransparency()
 		end
 	end
 
@@ -790,6 +804,34 @@ do
 	Library.GetBackgroundEnabled = function()
 		return bgEnabled
 	end
+
+	--// 每帧对准一次透明度，压过其它模块的定时覆盖
+	RunSvc.RenderStepped:Connect(function()
+		if Library.Unloaded then return end
+		local layer = GetBackgroundLayer()
+		if not layer then return end
+		local want = (bgEnabled and layer.Image ~= "") and BG_ALPHA or 1
+		if layer.ImageTransparency ~= want then
+			layer.ImageTransparency = want
+		end
+	end)
+
+	--// 属性被外部改写时立刻拉回
+	task.spawn(function()
+		for _ = 1, 100 do
+			if GetBackgroundLayer() then break end
+			task.wait(0.1)
+		end
+		local layer = GetBackgroundLayer()
+		if layer then
+			layer:GetPropertyChangedSignal("ImageTransparency"):Connect(function()
+				local want = (bgEnabled and layer.Image ~= "") and BG_ALPHA or 1
+				if layer.ImageTransparency ~= want then
+					layer.ImageTransparency = want
+				end
+			end)
+		end
+	end)
 
 	task.spawn(function()
 		for _ = 1, 100 do
