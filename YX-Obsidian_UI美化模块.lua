@@ -652,6 +652,8 @@ do
 
 	local bgLayer = nil
 	local bgLastUrl = nil
+	local bgFailUntil = 0
+	local bgAssetImage = nil
 	local assetCache = {}
 
 	local function GetBackgroundLayer()
@@ -667,44 +669,80 @@ do
 		end
 	end
 
+	--// 主题没读到图时的兜底（芙宁娜壁纸）
+	local BG_FALLBACK_URL = "https://raw.githubusercontent.com/YirdeX-Dev/Miscs/refs/heads/main/_%E5%93%B2%E9%A3%8E%E5%A3%81%E7%BA%B8_%E4%BA%8C%E6%AC%A1%E5%85%83-%E5%8E%9F%E7%A5%9E-%E6%B0%B4%E5%85%83%E7%B4%A0.jpg"
+
+	local bgUrlCache = ""
+
+	local function NormalizeUrl(v)
+		if type(v) ~= "string" then return "" end
+		v = v:match("^%s*(.-)%s*$")
+		if v == "" then return "" end
+		if v:match("^%d+$") then return "rbxassetid://" .. v end
+		return v
+	end
+
+	--// 三级取值：ThemeManager 控件 -> Scheme -> 上次非空缓存 -> 兜底常量
 	local function ResolveUrl()
+		local opt = Library.Options and Library.Options.BackgroundImage
+		local fromOption = NormalizeUrl(opt and opt.Value)
+		if fromOption ~= "" then
+			bgUrlCache = fromOption
+			return fromOption
+		end
+
 		local sch = Library.Scheme
-		local u = sch and sch.BackgroundImage
-		if type(u) ~= "string" then return "" end
-		u = u:match("^%s*(.-)%s*$")
-		if u == "" then return "" end
-		if u:match("^%d+$") then return "rbxassetid://" .. u end
-		return u
+		local fromScheme = NormalizeUrl(sch and sch.BackgroundImage)
+		if fromScheme ~= "" then
+			bgUrlCache = fromScheme
+			return fromScheme
+		end
+
+		if bgUrlCache ~= "" then return bgUrlCache end
+		return NormalizeUrl(BG_FALLBACK_URL)
 	end
 
 	--// http(s) -> 本地缓存文件 -> getcustomasset 生成可用资源
+	--// 全程分步返回失败原因，便于定位
 	local function ToAsset(url)
-		if url == "" then return nil end
+		if url == "" then return nil, "空链接" end
 		if url:match("^rbxassetid://") or url:match("^rbxasset://")
 			or url:match("^rbxthumb://") or url:match("^content://") then
 			return url
 		end
-		if not (getcustomasset and writefile and isfile) then
-			return nil
-		end
+
+		if not getcustomasset then return nil, "缺少 getcustomasset" end
+		if not writefile then return nil, "缺少 writefile" end
+		if not isfile then return nil, "缺少 isfile" end
+
 		if assetCache[url] then return assetCache[url] end
 
 		local name = "YX_BG_" .. tostring(#url) .. ".png"
 		local has = false
 		pcall(function() has = isfile(name) end)
+
 		if not has then
-			local ok = pcall(function()
-				writefile(name, game:HttpGet(url))
-			end)
-			if not ok then return nil end
+			local okHttp, body = pcall(game.HttpGet, game, url)
+			if not okHttp then return nil, "HttpGet 抛错" end
+			if type(body) ~= "string" or #body < 512 then
+				return nil, "下载内容异常(" .. tostring(#body) .. " 字节，可能 404)"
+			end
+			local isJpg = body:sub(1, 3) == "\255\216\255"
+			local isPng = body:sub(1, 4) == "\137PNG"
+			local isWebp = body:sub(1, 4) == "RIFF"
+			if not (isJpg or isPng or isWebp) then
+				return nil, "内容不是图片(可能是404页面或需要登录)"
+			end
+			local okWrite = pcall(writefile, name, body)
+			if not okWrite then return nil, "writefile 写入失败" end
 		end
 
-		local ok2, id = pcall(getcustomasset, name)
-		if ok2 and type(id) == "string" and id ~= "" then
-			assetCache[url] = id
-			return id
-		end
-		return nil
+		local okAsset, id = pcall(getcustomasset, name)
+		if not okAsset then return nil, "getcustomasset 调用抛错" end
+		if type(id) ~= "string" or id == "" then return nil, "getcustomasset 返回空" end
+
+		assetCache[url] = id
+		return id
 	end
 
 	local function ApplyBackground()
@@ -715,16 +753,27 @@ do
 
 		if url ~= "" and url ~= bgLastUrl then
 			bgLastUrl = url
-			local img = ToAsset(url)
+			local img, reason = ToAsset(url)
 			if img then
+				bgFailUntil = 0
+				bgAssetImage = img
 				pcall(Library.SetBackgroundImage, Library, img)
 			else
-				warn("[YX] 背景图转资源失败，执行器可能缺少 getcustomasset")
+				--// 30 秒内不重复刷同一条
+				if os.clock() > bgFailUntil then
+					bgFailUntil = os.clock() + 30
+					warn("[YX] 背景图失败：" .. tostring(reason) .. " | url=" .. tostring(url))
+				end
 			end
 		end
 
 		layer = GetBackgroundLayer()
 		if layer then
+			--// 被别的模块清空后自己补回来，不需要重新下载
+			if bgEnabled and bgAssetImage and layer.Image ~= bgAssetImage then
+				pcall(Library.SetBackgroundImage, Library, bgAssetImage)
+			end
+
 			local show = bgEnabled and layer.Image ~= ""
 			layer.ImageTransparency = show and BG_ALPHA or 1
 		end
