@@ -88,63 +88,63 @@ WindUI:AddTheme({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     Dialog = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     Outline = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     Text = Color3.fromHex("#FFFFFF"),
     Placeholder = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     Background = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     Button = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     Icon = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     Toggle = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     ElementBackground = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     Notification = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     DropdownBackground = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
     SectionBoxBackground = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
         ["50"] = { Color = Color3.fromHex("#808080"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-    }, { Rotation = 180 }),
+    }, { Rotation = 90 }),
 })
 
 local YXTheme = (function()
