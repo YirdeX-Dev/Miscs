@@ -89,29 +89,29 @@ local onUserCardClick = function() end
 WindUI:AddTheme({
     Name = "芙宁娜",
     Accent = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#00E5FF"), Transparency = 0 },
-        ["50"]  = { Color = Color3.fromHex("#00B0FF"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#00E5FF"), Transparency = 0 },
+        ["50"] = { Color = Color3.fromHex("#00B0FF"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#2979FF"), Transparency = 0 },
     }, { Rotation = 45 }),
     Dialog = Color3.fromHex("#0D2438"),
     Outline = Color3.fromHex("#448AFF"),
     Text = Color3.fromHex("#FFFFFF"),
     Placeholder = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#80D8FF"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#80D8FF"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#B3E5FC"), Transparency = 0 },
     }, { Rotation = 0 }),
     Background = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#0A1929"), Transparency = 0 },
-        ["50"]  = { Color = Color3.fromHex("#0D2137"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#0A1929"), Transparency = 0 },
+        ["50"] = { Color = Color3.fromHex("#0D2137"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#10293F"), Transparency = 0 },
     }, { Rotation = 90 }),
     Button = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#448AFF"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#448AFF"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#0D47A1"), Transparency = 0 },
     }, { Rotation = 135 }),
     Icon = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#00FFFF"), Transparency = 0 },
-        ["50"]  = { Color = Color3.fromHex("#E0FFFF"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#00FFFF"), Transparency = 0 },
+        ["50"] = { Color = Color3.fromHex("#E0FFFF"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
     }, { Rotation = 135 }),
 })
@@ -120,29 +120,29 @@ WindUI:AddTheme({
 WindUI:AddTheme({
     Name = "黑曜",
     Accent = WindUI:Gradient({
-        ["0"]   = { Color3.fromHex("#E8EAED"), Transparency = 0 },
-        ["50"]  = { Color3.fromHex("#9AA0A6"), Transparency = 0 },
-        ["100"] = { Color3.fromHex("#5F6368"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#E8EAED"), Transparency = 0 },
+        ["50"] = { Color = Color3.fromHex("#9AA0A6"), Transparency = 0 },
+        ["100"] = { Color = Color3.fromHex("#5F6368"), Transparency = 0 },
     }, { Rotation = 45 }),
     Dialog = Color3.fromHex("#1A1C20"),
     Outline = Color3.fromHex("#5F6368"),
     Text = Color3.fromHex("#F1F3F4"),
     Placeholder = WindUI:Gradient({
-        ["0"]   = { Color3.fromHex("#9AA0A6"), Transparency = 0 },
-        ["100"] = { Color3.fromHex("#5F6368"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#9AA0A6"), Transparency = 0 },
+        ["100"] = { Color = Color3.fromHex("#5F6368"), Transparency = 0 },
     }, { Rotation = 0 }),
     Background = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#0B0C0E"), Transparency = 0 },
-        ["50"]  = { Color = Color3.fromHex("#131519"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#0B0C0E"), Transparency = 0 },
+        ["50"] = { Color = Color3.fromHex("#131519"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#1C1F24"), Transparency = 0 },
     }, { Rotation = 90 }),
     Button = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#5F6368"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#5F6368"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#2A2D31"), Transparency = 0 },
     }, { Rotation = 135 }),
     Icon = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#E8EAED"), Transparency = 0 },
-        ["50"]  = { Color = Color3.fromHex("#B8BDC2"), Transparency = 0 },
+        ["0"] = { Color = Color3.fromHex("#E8EAED"), Transparency = 0 },
+        ["50"] = { Color = Color3.fromHex("#B8BDC2"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
     }, { Rotation = 135 }),
 })
@@ -498,53 +498,3 @@ _G.addGradientBorder = addGradientBorder
 -- ================================================================
 do
     local Creator = WindUI.Creator
-    local ROTATION, DARKEN, LIGHTEN = 90, 0.62, 1.35
-
-    local FIELDS = {
-        "Toggle",                -- 开关底色
-        "ElementBackground",     -- 按钮/组件底色
-        "Notification",          -- 通知底色
-        "DropdownBackground",    -- 下拉菜单底色
-        "SectionBoxBackground",  -- 章节底色
-    }
-
-    local function shade(c, f)
-        return Color3.new(
-            math.clamp(c.R * f, 0, 1),
-            math.clamp(c.G * f, 0, 1),
-            math.clamp(c.B * f, 0, 1)
-        )
-    end
-
-    local function baseColor(v)
-        if typeof(v) == "Color3" then return v end
-        if type(v) == "table" and typeof(v.Color) == "ColorSequence" then
-            local kp = v.Color.Keypoints
-            return kp[math.ceil(#kp / 2)].Value
-        end
-    end
-
-    -- 每张主题表只处理一次，防止切回主题反复叠加
-    local done = setmetatable({}, { __mode = "k" })
-
-    local function apply()
-        local theme = Creator.Theme
-        if type(theme) ~= "table" or done[theme] then return end
-        done[theme] = true
-
-        for _, field in ipairs(FIELDS) do
-            local base = baseColor(Creator.GetThemeProperty(field, theme))
-            if base then
-                theme[field] = WindUI:Gradient({
-                    ["0"]   = { Color = shade(base, DARKEN),  Transparency = 0 },
-                    ["100"] = { Color = shade(base, LIGHTEN), Transparency = 0 },
-                }, { Rotation = ROTATION })
-            end
-        end
-
-        Creator.UpdateTheme(nil, false)
-    end
-
-    apply()
-    YXTheme.onChange(apply)
-end
