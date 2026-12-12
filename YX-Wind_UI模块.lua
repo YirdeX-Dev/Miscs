@@ -509,13 +509,13 @@ _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
 -- ================================================================
--- 组件底色渐变：青 → 白（上深下浅）
+-- 组件底色渐变：蓝 → 青（上深下浅）
 -- ================================================================
 for _, theme in pairs(WindUI.Themes) do
     for _, key in ipairs({ "Toggle", "ElementBackground", "Notification", "DropdownBackground", "SectionBoxBackground" }) do
         theme[key] = WindUI:Gradient({
-            ["0"]   = { Color = Color3.fromHex("#00C8E0"), Transparency = 0 },
-            ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
+            ["0"]   = { Color = Color3.fromHex("#1E5FE0"), Transparency = 0 },
+            ["100"] = { Color = Color3.fromHex("#00D9F5"), Transparency = 0 },
         }, { Rotation = 90 })
     end
 end
