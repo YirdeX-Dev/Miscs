@@ -1,8 +1,6 @@
 -- YX-Theme.lua（链接版 · 全源融合版）
 -- 依赖：主脚本在加载本库之前必须写 _G.WindUI = WindUI
 -- 导出：9 个符号到 _G，供主脚本与美化模块使用
--- 本文件 = 主题库(默认·纯黑白灰 + 五条悟壁纸 + 边框 + 打开按钮 + 标签流光 + 文字流光)
---          + 通用 UI 美化(已融合，按当前主题色上深下浅)
 local WindUI = _G.WindUI
 if not WindUI then
     error("YX-Themes: 缺失 _G.WindUI（主脚本须先写 _G.WindUI = WindUI）")
@@ -84,19 +82,33 @@ local onUserCardClick = function() end
 
 WindUI:AddTheme({
     Name = "默认",
-    Accent = Color3.fromHex("#808080"),
-    Dialog = Color3.fromHex("#000000"),
-    Outline = Color3.fromHex("#808080"),
+    Accent = Color3.fromHex("#18181b"),
+    Dialog = Color3.fromHex("#1a1a1a"),
+    Outline = Color3.fromHex("#FFFFFF"),
     Text = Color3.fromHex("#FFFFFF"),
-    Placeholder = Color3.fromHex("#808080"),
-    Background = Color3.fromHex("#000000"),
-    Button = Color3.fromHex("#808080"),
+    Placeholder = Color3.fromHex("#a1a1a1"),
+    Background = Color3.fromHex("#101010"),
+    Button = Color3.fromHex("#2A2A2C"),
     Icon = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
-    }, { Rotation = 60 }),
-    Toggle = Color3.fromHex("#808080"),
-    ElementBackground = Color3.fromHex("#808080"),
+    }, { Rotation = 45 }),
+    Toggle = Color3.fromHex("#33C759"),
+    Slider = Color3.fromHex("#808080"),
+    Checkbox = Color3.fromHex("#808080"),
+
+    PanelBackground = Color3.fromHex("#FFFFFF"),
+    PanelBackgroundTransparency = 0.95,
+
+    SliderIcon = Color3.fromHex("#908F95"),
+    Primary = Color3.fromHex("#808080"),
+
+    LabelBackground = Color3.fromHex("#000000"),
+    LabelBackgroundTransparency = 0.83,
+
+    ElementBackground = Color3.fromHex("#2A2A2C"),
+    ElementBackgroundTransparency = 0,
+
     Notification = Color3.fromHex("#000000"),
     DropdownBackground = Color3.fromHex("#000000"),
     SectionBoxBackground = Color3.fromHex("#808080"),
@@ -444,10 +456,9 @@ _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
 -- ================================================================
--- 通用 UI 美化（已融合进本文件，不是单独模块）
--- 按当前主题颜色自动做「上深下浅」渐变，覆盖：
--- 开关底 / 组件底 / Input 外框 / Input 内部填充 / Input 内层盒 /
--- 通知底 / 下拉底 / 章节底 / 按钮底 / 标签页底
+-- 通用 UI 美化（已融合进本文件）
+-- 按当前主题颜色自动做「上深下浅」渐变
+-- 黑 0.8 / 白 0.4
 -- ================================================================
 local yxBaseCache = {}
 
@@ -459,22 +470,12 @@ local function yxApplyComponentGradient()
     end
     if type(members) ~= "table" then return end
 
-    -- 基准色：首次取主题原始纯色并缓存，避免二次运行时被渐变覆盖而漂移
-    local base = yxBaseCache[name]
-    if typeof(base) ~= "Color3" then
-        base = members.ElementBackground
-        if typeof(base) ~= "Color3" then base = members.Background end
-        if typeof(base) ~= "Color3" then base = Color3.fromHex("#808080") end
-        yxBaseCache[name] = base
+    -- 基准色缓存：每个字段首次用自身纯色，避免二次运行时被渐变覆盖后漂移
+    local cache = yxBaseCache[name]
+    if type(cache) ~= "table" then
+        cache = {}
+        yxBaseCache[name] = cache
     end
-
-    local top    = base:Lerp(Color3.new(0, 0, 0), 0.8)   -- 顶部压暗 80%
-    local bottom = base:Lerp(Color3.new(1, 1, 1), 0.4)   -- 底部提亮 40%
-
-    local grad = WindUI:Gradient({
-        ["0"]   = { Color = top,    Transparency = 0 },
-        ["100"] = { Color = bottom, Transparency = 0 },
-    }, { Rotation = 90 })  -- 90° = 垂直，上深下浅
 
     for _, key in ipairs({
         "Toggle",               -- 开关底
@@ -484,10 +485,25 @@ local function yxApplyComponentGradient()
         "Notification",         -- 通知底
         "DropdownBackground",   -- 下拉底
         "SectionBoxBackground", -- 章节底
-        "Button",               -- 按钮底
+        "Button",               -- 按钮底（深灰）
         "TabBackground",        -- 标签页底
+        "Slider",               -- 滑块底
+        "Checkbox",             -- 复选框底
+        "Primary",              -- 主色
     }) do
-        members[key] = grad
+        local base = cache[key]
+        if typeof(base) ~= "Color3" then
+            base = members[key]
+            if typeof(base) ~= "Color3" then base = members.ElementBackground end
+            if typeof(base) ~= "Color3" then base = members.Background end
+            if typeof(base) ~= "Color3" then base = Color3.fromHex("#808080") end
+            cache[key] = base
+        end
+
+        members[key] = WindUI:Gradient({
+            ["0"]   = { Color = base:Lerp(Color3.new(0, 0, 0), 0.8), Transparency = 0 },
+            ["100"] = { Color = base:Lerp(Color3.new(1, 1, 1), 0.4), Transparency = 0 },
+        }, { Rotation = 90 })
     end
     WindUI:SetTheme(name)
 end
