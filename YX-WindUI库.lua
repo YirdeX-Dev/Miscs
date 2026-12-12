@@ -2291,7 +2291,7 @@ if ae then
 aj.UICorner=26
 end
 
-af=af or"对话框"
+af=af or"Dialog"
 
 if not ae then
 aj.UIElements.FullScreen=ab("Frame",{
@@ -6011,7 +6011,7 @@ LockedTitle=ah.LockedTitle,
 Value=ah.Value,
 Icon=ah.Icon or nil,
 IconSize=ah.IconSize or 23,
-Type=ah.Type or"开关",
+Type=ah.Type or"Toggle",
 Callback=ah.Callback or function()end,
 UIElements={},
 }
