@@ -456,59 +456,71 @@ _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
 -- ================================================================
--- 通用 UI 美化（已融合，不是单独模块）
--- 按当前主题颜色自动做「上深下浅」渐变
+-- 通用 UI 美化（已融合，不在单独模块）
+-- 遍历【所有主题】逐个字段套「上深下浅」渐变
 -- 参数取自黑曜石美化模块：Darken 0.50 / Lighten 0.28 / Rotation 90
 -- ================================================================
 local yxBaseCache = {}
 
-local function yxApplyComponentGradient()
-    local name = YXTheme.getName()
-    local members = WindUI.Theme
-    if type(members) ~= "table" and type(WindUI.Themes) == "table" then
-        members = WindUI.Themes[name]
-    end
-    if type(members) ~= "table" then return end
+local YX_GRAD_FIELDS = {
+    "Background",           -- 窗口/面板底色
+    "Dialog",               -- 对话框底
+    "Toggle",               -- 开关底
+    "ElementBackground",    -- 组件底（含 Input 输入框外框）
+    "Placeholder",          -- Input 输入框内部填充
+    "LabelBackground",      -- Input 内层盒子 / 标签底
+    "Notification",         -- 通知底
+    "DropdownBackground",   -- 下拉底
+    "SectionBoxBackground", -- 章节底
+    "Button",               -- 按钮底
+    "TabBackground",        -- 标签页底
+    "Slider",               -- 滑块底
+    "Checkbox",             -- 复选框底
+    "Primary",              -- 主色
+}
 
-    -- 基准色缓存：每个字段首次用自身纯色，避免二次运行时被渐变覆盖后漂移
-    local cache = yxBaseCache[name]
+local function yxGradientForTheme(themeName, theme)
+    if type(theme) ~= "table" then return end
+
+    local cache = yxBaseCache[themeName]
     if type(cache) ~= "table" then
         cache = {}
-        yxBaseCache[name] = cache
+        yxBaseCache[themeName] = cache
     end
 
-    for _, key in ipairs({
-        "Background",           -- 窗口/面板底色
-        "Dialog",               -- 对话框底
-        "Toggle",               -- 开关底
-        "ElementBackground",    -- 组件底（含 Input 输入框外框）
-        "Placeholder",          -- Input 输入框内部填充
-        "LabelBackground",      -- Input 内层盒子 / 标签底
-        "Notification",         -- 通知底
-        "DropdownBackground",   -- 下拉底
-        "SectionBoxBackground", -- 章节底
-        "Button",               -- 按钮底（深灰）
-        "TabBackground",        -- 标签页底
-        "Slider",               -- 滑块底
-        "Checkbox",             -- 复选框底
-        "Primary",              -- 主色
-    }) do
+    for _, key in ipairs(YX_GRAD_FIELDS) do
         local base = cache[key]
         if typeof(base) ~= "Color3" then
-            base = members[key]
-            if typeof(base) ~= "Color3" then base = members.ElementBackground end
-            if typeof(base) ~= "Color3" then base = members.Background end
+            local v = theme[key]
+            if typeof(v) == "Color3" then
+                base = v
+            elseif typeof(v) == "table" and typeof(v.Color) == "ColorSequence" then
+                local kp = v.Color.Keypoints
+                base = kp[math.ceil(#kp / 2)].Value
+            end
+            if typeof(base) ~= "Color3" then base = theme.ElementBackground end
+            if typeof(base) ~= "Color3" then base = theme.Background end
             if typeof(base) ~= "Color3" then base = Color3.fromHex("#808080") end
             cache[key] = base
         end
 
-        -- 参数取自黑曜石美化模块 MakeFillSequence：Darken 0.50 / Lighten 0.28，Rotation 90
-        members[key] = WindUI:Gradient({
+        theme[key] = WindUI:Gradient({
             ["0"]   = { Color = base:Lerp(Color3.new(0, 0, 0), 0.50), Transparency = 0 },
             ["100"] = { Color = base:Lerp(Color3.new(1, 1, 1), 0.28), Transparency = 0 },
         }, { Rotation = 90 })
     end
-    WindUI:SetTheme(name)
+end
+
+local function yxApplyComponentGradient()
+    if type(WindUI.Themes) ~= "table" then return end
+    -- 遍历所有主题（关键：不管库实际读的是哪个表，都覆盖到）
+    for themeName, theme in pairs(WindUI.Themes) do
+        yxGradientForTheme(themeName, theme)
+    end
+    local ok, cur = pcall(function() return YXTheme.getName() end)
+    if ok and cur then
+        pcall(function() WindUI:SetTheme(cur) end)
+    end
 end
 
 yxApplyComponentGradient()
