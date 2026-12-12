@@ -1,8 +1,3 @@
--- YX-Theme.lua（链接版 · 全源融合版）
--- 依赖：主脚本在加载本库之前必须写 _G.WindUI = WindUI
--- 导出：9 个符号到 _G，供主脚本与美化模块使用
--- 本文件 = 主题库(芙宁娜/黑曜 + 双壁纸 + 边框 + 打开按钮 + 标签流光 + 文字流光等9模块)
---          + 组件底色渐变(上深下浅 · 开关/按钮/通知/下拉/章节)
 local WindUI = _G.WindUI
 if not WindUI then
     error("YX-Themes: 缺失 _G.WindUI（主脚本须先写 _G.WindUI = WindUI）")
@@ -116,7 +111,6 @@ WindUI:AddTheme({
     }, { Rotation = 135 }),
 })
 
--- 黑曜：黑 / 白 / 灰 + 冷色调 + 偏暗黑系
 WindUI:AddTheme({
     Name = "黑曜",
     Accent = WindUI:Gradient({
@@ -253,6 +247,7 @@ local YXTheme = (function()
     end
 
     local function dispatch(name)
+        if type(name) ~= "string" or name == "" or name == lastName then return end
         lastName = name
         for _, fn in ipairs(listeners) do
             task.spawn(function()
@@ -324,8 +319,13 @@ local YXTheme = (function()
         local name = getName()
         if paletteCache[name] then return paletteCache[name] end
 
-        local p = PALETTES[name]
-        if not p then
+        local p = {}
+        local source = PALETTES[name]
+        if source then
+            for key, value in pairs(source) do
+                p[key] = value
+            end
+        else
             local theme = getTable()
             local main = Color3.fromHex("#00B0FF")
             if theme and WindUI.Creator and type(WindUI.Creator.GetThemeProperty) == "function" then
@@ -489,12 +489,69 @@ _G.onEnterTheme      = onEnterTheme
 _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
-
--- ================================================================
--- 【新增】组件底色渐变（上深下浅 · 跟随主题 · 通用）
--- 覆盖：开关 Toggle / 按钮 ElementBackground / 通知 Notification /
---       下拉 DropdownBackground / 章节 SectionBoxBackground
--- 文本字段不动；无 pcall、无循环、无多余逻辑
--- ================================================================
 do
-    local Creator = WindUI.Creator
+    local FIELDS = {
+        "Toggle",
+        "ElementBackground",
+        "Notification",
+        "DropdownBackground",
+        "SectionBoxBackground",
+    }
+    local ROTATION = 90
+    local DARKEN   = 0.62
+    local LIGHTEN  = 1.35
+
+    local function clamp01(v)
+        if v < 0 then return 0 elseif v > 1 then return 1 else return v end
+    end
+
+    local function isGradientTable(v)
+        return type(v) == "table" and typeof(v.Color) == "ColorSequence"
+    end
+
+    local function baseColor(v)
+        if typeof(v) == "Color3" then return v end
+        if type(v) == "string" then
+            local ok, c = pcall(Color3.fromHex, v)
+            if ok then return c end
+            return nil
+        end
+        if type(v) == "table" then
+            if typeof(v.Color) == "ColorSequence" then
+                local kp = v.Color.Keypoints
+                if kp and #kp > 0 then return kp[math.ceil(#kp / 2)].Value end
+            end
+            if typeof(v.Color) == "Color3" then return v.Color end
+        end
+        return nil
+    end
+
+    local function applyTheme(theme)
+        if type(theme) ~= "table" then return end
+        for _, field in ipairs(FIELDS) do
+            local raw = theme[field]
+            if raw == nil and type(WindUI.Themes.Dark) == "table" then
+                raw = WindUI.Themes.Dark[field]
+            end
+            if raw ~= nil and not isGradientTable(raw) then
+                local base = baseColor(raw)
+                if base then
+                    theme[field] = WindUI:Gradient({
+                        ["0"]   = { Color = base:Lerp(Color3.new(0, 0, 0), clamp01(DARKEN)),  Transparency = 0 },
+                        ["100"] = { Color = base:Lerp(Color3.new(1, 1, 1), clamp01(LIGHTEN)), Transparency = 0 },
+                    }, { Rotation = ROTATION })
+                end
+            end
+        end
+    end
+
+    if type(WindUI.Themes) == "table" then
+        for _, theme in pairs(WindUI.Themes) do
+            applyTheme(theme)
+        end
+        local ok, cur = pcall(function() return WindUI:GetCurrentTheme() end)
+        if ok and cur and WindUI.Themes[cur] then
+            pcall(function() WindUI:SetTheme(cur) end)
+        end
+    end
+end
