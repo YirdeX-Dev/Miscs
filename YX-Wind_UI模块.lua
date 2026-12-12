@@ -446,7 +446,8 @@ _G.addGradientBorder = addGradientBorder
 -- ================================================================
 -- 通用 UI 美化（独立于主题定义，不在 AddTheme 内）
 -- 按当前主题颜色自动做「上深下浅」渐变，覆盖：
--- 开关底 / 组件底(按钮) / 通知底 / 下拉底 / 章节底
+-- 开关底 / 组件底 / Input 外框 / Input 内部填充 / Input 内层盒 /
+-- 通知底 / 下拉底 / 章节底
 -- ================================================================
 local yxBaseCache = {}
 
@@ -467,15 +468,23 @@ local function yxApplyComponentGradient()
         yxBaseCache[name] = base
     end
 
-    local top    = base:Lerp(Color3.new(0, 0, 0), 0.42)  -- 顶部压暗
-    local bottom = base:Lerp(Color3.new(1, 1, 1), 0.20)  -- 底部提亮
+    local top    = base:Lerp(Color3.new(0, 0, 0), 0.6)   -- 顶部压暗
+    local bottom = base:Lerp(Color3.new(1, 1, 1), 0.5)   -- 底部提亮
 
     local grad = WindUI:Gradient({
         ["0"]   = { Color = top,    Transparency = 0 },
         ["100"] = { Color = bottom, Transparency = 0 },
     }, { Rotation = 90 })  -- 90° = 垂直，上深下浅
 
-    for _, key in ipairs({ "Toggle", "ElementBackground", "Notification", "DropdownBackground", "SectionBoxBackground" }) do
+    for _, key in ipairs({
+        "Toggle",               -- 开关底
+        "ElementBackground",    -- 组件底（含 Input 输入框外框）
+        "Placeholder",          -- Input 输入框内部填充
+        "LabelBackground",      -- Input 内层盒子 / 标签底
+        "Notification",         -- 通知底
+        "DropdownBackground",   -- 下拉底
+        "SectionBoxBackground", -- 章节底
+    }) do
         members[key] = grad
     end
     WindUI:SetTheme(name)
