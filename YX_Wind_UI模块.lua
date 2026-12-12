@@ -111,8 +111,8 @@ WindUI:AddTheme({
         ["100"] = { Color = Color3.fromHex("#5A6A7A"), Transparency = 0 },
     }, { Rotation = 0 }),
     Background = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
-        ["50"]  = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
+        ["0"]   = { Color = Color3.fromHex("#B7D2EA"), Transparency = 0 },
+        ["50"]  = { Color = Color3.fromHex("#DBE8F5"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
     }, { Rotation = 90 }),
     Button = WindUI:Gradient({
@@ -126,13 +126,13 @@ WindUI:AddTheme({
     }, { Rotation = 135 }),
     -- 组件底色：上深下浅（浅蓝灰 -> 纯白）
     ElementBackground = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#EDF3F9"), Transparency = 0 },
+        ["0"]   = { Color = Color3.fromHex("#9CC3E6"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
     }, { Rotation = 90 }),
     -- 开关底色：上深下浅（深蓝 -> 亮蓝）
     Toggle = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#1F6FD0"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#37A7FA"), Transparency = 0 },
+        ["0"]   = { Color = Color3.fromHex("#0E4E9E"), Transparency = 0 },
+        ["100"] = { Color = Color3.fromHex("#4FB6FF"), Transparency = 0 },
     }, { Rotation = 90 }),
 })
 
@@ -152,9 +152,9 @@ WindUI:AddTheme({
         ["100"] = { Color = Color3.fromHex("#5A5A5A"), Transparency = 0 },
     }, { Rotation = 0 }),
     Background = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#060606"), Transparency = 0 },
-        ["50"]  = { Color = Color3.fromHex("#111111"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#1E1E1E"), Transparency = 0 },
+        ["0"]   = { Color = Color3.fromHex("#000000"), Transparency = 0 },
+        ["50"]  = { Color = Color3.fromHex("#121212"), Transparency = 0 },
+        ["100"] = { Color = Color3.fromHex("#2E2E2E"), Transparency = 0 },
     }, { Rotation = 90 }),
     Button = WindUI:Gradient({
         ["0"]   = { Color = Color3.fromHex("#DADADA"), Transparency = 0 },
@@ -167,8 +167,8 @@ WindUI:AddTheme({
     }, { Rotation = 135 }),
     -- 组件底色：上深下浅（纯黑 -> 中性灰）
     ElementBackground = WindUI:Gradient({
-        ["0"]   = { Color = Color3.fromHex("#0A0A0A"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#262626"), Transparency = 0 },
+        ["0"]   = { Color = Color3.fromHex("#000000"), Transparency = 0 },
+        ["100"] = { Color = Color3.fromHex("#3D3D3D"), Transparency = 0 },
     }, { Rotation = 90 }),
     -- 开关底色：上深下浅（深灰 -> 亮灰）
     Toggle = WindUI:Gradient({
