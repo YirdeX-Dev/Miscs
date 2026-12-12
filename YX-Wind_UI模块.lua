@@ -93,7 +93,7 @@ WindUI:AddTheme({
         ["0"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
     }, { Rotation = 45 }),
-    Toggle = Color3.fromHex("#33C759"),
+    Toggle = Color3.fromHex("#FFFFFF"),
     Slider = Color3.fromHex("#808080"),
     Checkbox = Color3.fromHex("#808080"),
 
