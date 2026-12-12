@@ -86,14 +86,14 @@ WindUI:AddTheme({
     Dialog = Color3.fromHex("#1a1a1a"),
     Outline = Color3.fromHex("#FFFFFF"),
     Text = Color3.fromHex("#FFFFFF"),
-    Placeholder = Color3.fromHex("#FFFFFF"),
+    Placeholder = Color3.fromHex("#a1a1a1"),
     Background = Color3.fromHex("#101010"),
     Button = Color3.fromHex("#2A2A2C"),
     Icon = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
     }, { Rotation = 45 }),
-    Toggle = Color3.fromHex("#FFFFFF"),
+    Toggle = Color3.fromHex("#808080"),
     Slider = Color3.fromHex("#808080"),
     Checkbox = Color3.fromHex("#808080"),
 
@@ -456,9 +456,9 @@ _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
 -- ================================================================
--- 通用 UI 美化（已融合进本文件）
+-- 通用 UI 美化（已融合，不在单独模块）
 -- 按当前主题颜色自动做「上深下浅」渐变
--- 黑 0.8 / 白 0.4
+-- 参数取自黑曜石美化模块：Darken 0.50 / Lighten 0.28 / Rotation 90
 -- ================================================================
 local yxBaseCache = {}
 
@@ -500,9 +500,10 @@ local function yxApplyComponentGradient()
             cache[key] = base
         end
 
+        -- 参数取自黑曜石美化模块 MakeFillSequence：Darken 0.50 / Lighten 0.28，Rotation 90
         members[key] = WindUI:Gradient({
-            ["0"]   = { Color = base:Lerp(Color3.new(0, 0, 0), 0.8), Transparency = 0 },
-            ["100"] = { Color = base:Lerp(Color3.new(1, 1, 1), 0.4), Transparency = 0 },
+            ["0"]   = { Color = base:Lerp(Color3.new(0, 0, 0), 0.50), Transparency = 0 },
+            ["100"] = { Color = base:Lerp(Color3.new(1, 1, 1), 0.28), Transparency = 0 },
         }, { Rotation = 90 })
     end
     WindUI:SetTheme(name)
