@@ -120,39 +120,6 @@ WindUI:AddTheme({
         ["50"] = { Color = Color3.fromHex("#E0FFFF"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
     }, { Rotation = 135 }),
-    -- 开关底色：同色系低对比（蓝 -> 亮蓝，上深下浅）
-    Toggle = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#2979FF"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#00D0FF"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    Slider = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#2979FF"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#00E5FF"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    Checkbox = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#2979FF"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#00B0FF"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    Primary = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#2979FF"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#00B0FF"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    SliderIcon = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#80D8FF"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#B3E5FC"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    ElementBackground = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#0D2137"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#16324A"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    LabelBackground = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#071722"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#0D2137"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    PanelBackground = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#10293F"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#16324A"), Transparency = 0 },
-    }, { Rotation = 90 }),
 })
 
 -- 黑曜：黑 / 白 / 灰 + 冷色调 + 偏暗黑系
@@ -190,39 +157,6 @@ WindUI:AddTheme({
         ["50"] = { Color = Color3.fromHex("#B8BDC2"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
     }, { Rotation = 135 }),
-    -- 开关底色：同色系低对比（灰 -> 亮灰，上深下浅）
-    Toggle = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#5F6368"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#9AA0A6"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    Slider = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#5F6368"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#9AA0A6"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    Checkbox = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#5F6368"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#9AA0A6"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    Primary = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#5F6368"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#9AA0A6"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    SliderIcon = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#9AA0A6"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#B8BDC2"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    ElementBackground = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#0F1114"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#23262B"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    LabelBackground = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#131519"), Transparency = 0 },
-    }, { Rotation = 90 }),
-    PanelBackground = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#131519"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#1C1F24"), Transparency = 0 },
-    }, { Rotation = 90 }),
 })
 
 local YXTheme = (function()
@@ -574,104 +508,28 @@ _G.onEnterTheme      = onEnterTheme
 _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
-
 -- ================================================================
--- 【组件底色渐变 · 优化版】上深下浅 · 跟随主题
--- 覆盖：开关 / 组件底 / 通知 / 下拉 / 章节框 / 按钮 / 标签底 / 对话框 等
--- 算法：往黑混 30% + 往白混 22%（保色相，不像乘法那样把亮色冲白）
--- 已是渐变表的字段原样保留，不覆盖手调配色
+-- 组件底色渐变：开关 / 按钮 / 通知 / 下拉 / 章节  上深下浅，跟随主题
 -- ================================================================
-do
-    local FIELDS = {
-        "ElementBackground",
-        "Toggle",
-        "Button",
-        "Background",
-        "Dialog",
-        "TabBackground",
-        "DropdownBackground",
-        "LabelBackground",
-        "Notification",
-        "SectionBoxBackground",
-        "Slider",
-        "Checkbox",
-        "Primary",
-        "SliderIcon",
-        "PanelBackground",
-    }
-    local ROTATION = 90    -- 90° = 从上到下（上深下浅）
-    local DARKEN   = 0.30  -- 顶部往黑混 30%（保色相）
-    local LIGHTEN  = 0.22  -- 底部往白混 22%（保色相，不冲白）
-
-    local BLACK = Color3.new(0, 0, 0)
-    local WHITE = Color3.new(1, 1, 1)
-
-    local function isGradientTable(v)
-        return type(v) == "table" and typeof(v.Color) == "ColorSequence"
+for _, theme in pairs(WindUI.Themes) do
+    local bg = theme.Background
+    if type(bg) == "table" and bg.Color then
+        local kp = bg.Color.Keypoints
+        bg = kp[math.ceil(#kp / 2)].Value
     end
-
-    local function lerpColor(c, target, t)
-        if t < 0 then t = 0 elseif t > 1 then t = 1 end
-        local r = c.R + (target.R - c.R) * t
-        local g = c.G + (target.G - c.G) * t
-        local b = c.B + (target.B - c.B) * t
-        return Color3.new(
-            r < 0 and 0 or (r > 1 and 1 or r),
-            g < 0 and 0 or (g > 1 and 1 or g),
-            b < 0 and 0 or (b > 1 and 1 or b)
-        )
-    end
-
-    local function baseColor(v)
-        if typeof(v) == "Color3" then return v end
-        if type(v) == "string" then
-            local ok, c = pcall(Color3.fromHex, v)
-            if ok then return c end
-            return nil
+    for _, key in ipairs({ "Toggle", "ElementBackground", "Notification", "DropdownBackground", "SectionBoxBackground" }) do
+        local c = theme[key]
+        if type(c) == "table" and c.Color then
+            local kp = c.Color.Keypoints
+            c = kp[math.ceil(#kp / 2)].Value
         end
-        if type(v) == "table" then
-            if typeof(v.Color) == "Color3" then return v.Color end
-            if typeof(v.Color) == "ColorSequence" then
-                local kp = v.Color.Keypoints
-                if kp and #kp > 0 then return kp[math.ceil(#kp / 2)].Value end
-            end
-            local z = v["0"] or v["50"] or v["100"]
-            if z and z.Color then return baseColor(z.Color) end
-        end
-        return nil
-    end
-
-    local function applyTheme(theme)
-        if type(theme) ~= "table" then return end
-        for _, field in ipairs(FIELDS) do
-            local raw = theme[field]
-            if raw == nil and type(WindUI.Themes.Dark) == "table" then
-                raw = WindUI.Themes.Dark[field]
-            end
-            -- 已是渐变表则保留，不覆盖
-            if raw ~= nil and not isGradientTable(raw) then
-                local base = baseColor(raw)
-                if base and type(WindUI.Gradient) == "function" then
-                    local ok = pcall(function()
-                        theme[field] = WindUI:Gradient({
-                            ["0"]   = { Color = lerpColor(base, BLACK, DARKEN),  Transparency = 0 },
-                            ["100"] = { Color = lerpColor(base, WHITE, LIGHTEN), Transparency = 0 },
-                        }, { Rotation = ROTATION })
-                    end)
-                    if not ok then theme[field] = raw end
-                end
-            end
-        end
-    end
-
-    -- 应用到所有主题并刷新当前
-    if type(WindUI.Themes) == "table" then
-        for _, theme in pairs(WindUI.Themes) do
-            applyTheme(theme)
-        end
-        local ok, cur = pcall(function() return WindUI:GetCurrentTheme() end)
-        if ok and cur and WindUI.Themes[cur] then
-            pcall(function() WindUI:SetTheme(cur) end)
+        if c == nil then c = bg end
+        if typeof(c) == "Color3" then
+            theme[key] = WindUI:Gradient({
+                ["0"]   = { Color = c:Lerp(Color3.new(0, 0, 0), 0.30), Transparency = 0 },
+                ["100"] = { Color = c:Lerp(Color3.new(1, 1, 1), 0.22), Transparency = 0 },
+            }, { Rotation = 90 })
         end
     end
 end
+WindUI:SetTheme(WindUI:GetCurrentTheme())
