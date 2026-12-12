@@ -86,7 +86,7 @@ WindUI:AddTheme({
     Dialog = Color3.fromHex("#1a1a1a"),
     Outline = Color3.fromHex("#FFFFFF"),
     Text = Color3.fromHex("#FFFFFF"),
-    Placeholder = Color3.fromHex("#a1a1a1"),
+    Placeholder = Color3.fromHex("#FFFFFF"),
     Background = Color3.fromHex("#101010"),
     Button = Color3.fromHex("#2A2A2C"),
     Icon = WindUI:Gradient({
