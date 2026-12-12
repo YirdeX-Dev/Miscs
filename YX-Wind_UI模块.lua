@@ -456,7 +456,7 @@ _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
 -- ================================================================
--- 通用 UI 美化（已融合，不在单独模块）
+-- 通用 UI 美化（已融合，不是单独模块）
 -- 按当前主题颜色自动做「上深下浅」渐变
 -- 参数取自黑曜石美化模块：Darken 0.50 / Lighten 0.28 / Rotation 90
 -- ================================================================
@@ -478,6 +478,8 @@ local function yxApplyComponentGradient()
     end
 
     for _, key in ipairs({
+        "Background",           -- 窗口/面板底色
+        "Dialog",               -- 对话框底
         "Toggle",               -- 开关底
         "ElementBackground",    -- 组件底（含 Input 输入框外框）
         "Placeholder",          -- Input 输入框内部填充
