@@ -2,7 +2,7 @@
 -- 依赖：主脚本在加载本库之前必须写 _G.WindUI = WindUI
 -- 导出：9 个符号到 _G，供主脚本与美化模块使用
 -- 本文件 = 主题库(默认·纯黑白灰 + 五条悟壁纸 + 边框 + 打开按钮 + 标签流光 + 文字流光)
---          + 通用 UI 美化(独立于主题，按当前主题色上深下浅)
+--          + 通用 UI 美化(已融合，按当前主题色上深下浅)
 local WindUI = _G.WindUI
 if not WindUI then
     error("YX-Themes: 缺失 _G.WindUI（主脚本须先写 _G.WindUI = WindUI）")
@@ -94,7 +94,7 @@ WindUI:AddTheme({
     Icon = WindUI:Gradient({
         ["0"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
         ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
-    }, { Rotation = 45 }),
+    }, { Rotation = 60 }),
     Toggle = Color3.fromHex("#808080"),
     ElementBackground = Color3.fromHex("#808080"),
     Notification = Color3.fromHex("#000000"),
@@ -444,10 +444,10 @@ _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
 -- ================================================================
--- 通用 UI 美化（独立于主题定义，不在 AddTheme 内）
+-- 通用 UI 美化（已融合进本文件，不是单独模块）
 -- 按当前主题颜色自动做「上深下浅」渐变，覆盖：
 -- 开关底 / 组件底 / Input 外框 / Input 内部填充 / Input 内层盒 /
--- 通知底 / 下拉底 / 章节底
+-- 通知底 / 下拉底 / 章节底 / 按钮底 / 标签页底
 -- ================================================================
 local yxBaseCache = {}
 
@@ -468,8 +468,8 @@ local function yxApplyComponentGradient()
         yxBaseCache[name] = base
     end
 
-    local top    = base:Lerp(Color3.new(0, 0, 0), 0.6)   -- 顶部压暗
-    local bottom = base:Lerp(Color3.new(1, 1, 1), 0.5)   -- 底部提亮
+    local top    = base:Lerp(Color3.new(0, 0, 0), 0.8)   -- 顶部压暗 80%
+    local bottom = base:Lerp(Color3.new(1, 1, 1), 0.4)   -- 底部提亮 40%
 
     local grad = WindUI:Gradient({
         ["0"]   = { Color = top,    Transparency = 0 },
@@ -484,6 +484,8 @@ local function yxApplyComponentGradient()
         "Notification",         -- 通知底
         "DropdownBackground",   -- 下拉底
         "SectionBoxBackground", -- 章节底
+        "Button",               -- 按钮底
+        "TabBackground",        -- 标签页底
     }) do
         members[key] = grad
     end
