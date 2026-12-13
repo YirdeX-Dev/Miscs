@@ -526,4 +526,4 @@ end
 yxApplyComponentGradient()
 YXTheme.onChange(function()
     yxApplyComponentGradient()
-end)
+end) 
