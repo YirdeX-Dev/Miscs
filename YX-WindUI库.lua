@@ -2986,7 +2986,7 @@ end
 return aa end function a.v()
 return function(aa,ab)
 return{
-["默认"]={
+["Dark"]={
 Name="默认",
 
 Accent=aa:Gradient({
