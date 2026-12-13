@@ -1,6 +1,8 @@
 -- YX-Theme.lua（链接版 · 全源融合版）
 -- 依赖：主脚本在加载本库之前必须写 _G.WindUI = WindUI
 -- 导出：9 个符号到 _G，供主脚本与美化模块使用
+-- 本文件 = 主题库(默认·黑白渐变 + 五条悟壁纸 + 边框 + 打开按钮 + 标签流光 + 文字流光等)
+--          + 组件底色渐变(上深下浅 · 开关/按钮/通知/下拉/章节)
 local WindUI = _G.WindUI
 if not WindUI then
     error("YX-Themes: 缺失 _G.WindUI（主脚本须先写 _G.WindUI = WindUI）")
@@ -284,6 +286,7 @@ local YXTheme = (function()
         local name = getName()
         if paletteCache[name] then return paletteCache[name] end
 
+        -- 返回独立副本，避免写入 openBtnText 时污染共享配色表
         local p = {}
         local source = PALETTES[name]
         if source then
@@ -454,96 +457,78 @@ _G.onEnterTheme      = onEnterTheme
 _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
--- 激活默认主题（关键：AddTheme 注册后必须 SetTheme 才会生效）
-WindUI:SetTheme("默认")
-
 -- ================================================================
--- 组件渐变（照搬 v1.0 能渲染版本：乘法 shade + 遍历所有 Themes）
+-- 通用 UI 美化（独立于主题定义，不在 AddTheme 内）
+-- 按当前主题颜色自动做「上深下浅」渐变，覆盖：
+-- 开关底 / 组件底(按钮) / 通知底 / 下拉底 / 章节底
+-- 只保留这一套渐变机制：库的 UpdateTheme 会把主题字段里的渐变表
+-- 挂成对象上的 LibraryGradient，不会再被主题纯色覆盖。
 -- ================================================================
-local GRADIENT_ROTATION = 90
-local DARKEN  = 0.50   -- 顶部 = 基准色 x 0.50
-local LIGHTEN = 1.28   -- 底部 = 基准色 x 1.28
-
-local BG_FIELDS = {
-    "ElementBackground", "Toggle", "Button", "Background", "Dialog",
-    "TabBackground", "DropdownBackground", "DropdownTabBackground",
-    "LabelBackground", "Notification", "SectionBoxBackground",
-    "Slider", "Checkbox", "Primary",
+local YX_GRAD_FIELDS = {
+    "Background",           -- 窗口/面板底色
+    "Dialog",               -- 对话框底
+    "Toggle",               -- 开关底
+    "ElementBackground",    -- 组件底（含 Input 输入框外框）
+    "LabelBackground",      -- Input 内层盒子 / 标签底
+    "Notification",         -- 通知底
+    "DropdownBackground",   -- 下拉底
+    "SectionBoxBackground", -- 章节底
+    "Button",               -- 按钮底
+    "TabBackground",        -- 标签页底
+    "Slider",               -- 滑块底
+    "Checkbox",             -- 复选框底
+    "Primary",              -- 主色
 }
 
-local function clamp(v, lo, hi)
-    return math.clamp and math.clamp(v, lo, hi) or math.max(lo, math.min(hi, v))
-end
+-- 每张主题表只记录一次原始基准色，避免多次应用时颜色叠加/漂移
+local yxBaseCache = setmetatable({}, { __mode = "k" })
 
-local function shade(c, f)
-    return Color3.new(clamp(c.R * f, 0, 1), clamp(c.G * f, 0, 1), clamp(c.B * f, 0, 1))
-end
-
-local function toColor3(value, theme)
-    local t = typeof(value)
-    if t == "Color3" then return value end
-    if t == "string" then
-        local ok, c = pcall(Color3.fromHex, value)
-        if ok then return c end
+local function yxOriginalColor(theme, key)
+    local v = theme[key]
+    if typeof(v) == "Color3" then return v end
+    if typeof(v) == "table" and typeof(v.Color) == "ColorSequence" then
+        local kp = v.Color.Keypoints
+        return kp[math.ceil(#kp / 2)].Value
     end
-    if t == "table" then
-        if typeof(value.Color) == "Color3" then return value.Color end
-        if typeof(value.Color) == "ColorSequence" then
-            local kp = value.Color.Keypoints
-            if kp and #kp > 0 then return kp[math.ceil(#kp / 2)].Value end
-        end
-        local z = value["0"] or value["50"] or value["100"]
-        if z then return toColor3(z.Color, theme) end
-    end
-    if t == "function" then
-        local ok, c = pcall(value, theme)
-        if ok then return toColor3(c, theme) end
-    end
-    return nil
 end
 
-local function getField(theme, field)
-    if type(theme) ~= "table" then return nil end
-    local v = theme[field]
-    if v ~= nil then return v end
-    local dark = type(WindUI.Themes) == "table" and WindUI.Themes.Dark or nil
-    if type(dark) == "table" then return dark[field] end
-    return nil
-end
-
-local function applyTheme(theme)
+local function yxGradientForTheme(themeName, theme)
     if type(theme) ~= "table" then return end
-    for _, field in ipairs(BG_FIELDS) do
-        local raw = getField(theme, field)
-        local base = toColor3(raw, theme)
-        if base and type(WindUI.Gradient) == "function" then
-            local ok = pcall(function()
-                theme[field] = WindUI:Gradient({
-                    ["0"]   = { Color = shade(base, DARKEN),  Transparency = 0 },
-                    ["100"] = { Color = shade(base, LIGHTEN), Transparency = 0 },
-                }, { Rotation = GRADIENT_ROTATION })
-            end)
-            if not ok then theme[field] = raw end
+
+    local base = yxBaseCache[theme]
+    if not base then
+        base = {}
+        for _, key in ipairs(YX_GRAD_FIELDS) do
+            local c = yxOriginalColor(theme, key)
+            if typeof(c) == "Color3" then base[key] = c end
         end
+        local fallback = base.ElementBackground or base.Background or Color3.fromHex("#808080")
+        for _, key in ipairs(YX_GRAD_FIELDS) do
+            if not base[key] then base[key] = fallback end
+        end
+        yxBaseCache[theme] = base
+    end
+
+    for _, key in ipairs(YX_GRAD_FIELDS) do
+        theme[key] = WindUI:Gradient({
+            ["0"]   = { Color = base[key]:Lerp(Color3.new(0, 0, 0), 0.50), Transparency = 0 },
+            ["100"] = { Color = base[key]:Lerp(Color3.new(1, 1, 1), 0.28), Transparency = 0 },
+        }, { Rotation = 90 })
     end
 end
 
-local function run()
+local function yxApplyComponentGradient()
     if type(WindUI.Themes) ~= "table" then return end
-    for _, theme in pairs(WindUI.Themes) do
-        applyTheme(theme)
+    for themeName, theme in pairs(WindUI.Themes) do
+        yxGradientForTheme(themeName, theme)
     end
-    local ok, current = pcall(function() return WindUI:GetCurrentTheme() end)
-    if ok and current and WindUI.Themes[current] then
-        pcall(function() WindUI:SetTheme(current) end)
+    local ok, cur = pcall(function() return YXTheme.getName() end)
+    if ok and cur then
+        pcall(function() WindUI:SetTheme(cur) end)
     end
 end
 
-run()
-if type(WindUI.OnThemeChange) == "function" then
-    pcall(function()
-        WindUI:OnThemeChange(function()
-            task.defer(run)
-        end)
-    end)
-end
+yxApplyComponentGradient()
+YXTheme.onChange(function()
+    yxApplyComponentGradient()
+end)
