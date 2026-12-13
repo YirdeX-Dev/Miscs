@@ -2995,49 +2995,31 @@ Accent=aa:Gradient({
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 Dialog=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
 ["25"]={Color=Color3.fromHex"#404040",Transparency=0},
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
-Outline=aa:Gradient({
-["0"]={Color=Color3.fromHex"#000000",Transparency=0},
-["25"]={Color=Color3.fromHex"#404040",Transparency=0},
-["50"]={Color=Color3.fromHex"#808080",Transparency=0},
-["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
-["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
-Text=aa:Gradient({
-["0"]={Color=Color3.fromHex"#000000",Transparency=0},
-["25"]={Color=Color3.fromHex"#404040",Transparency=0},
-["50"]={Color=Color3.fromHex"#808080",Transparency=0},
-["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
-["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
-Placeholder=aa:Gradient({
-["0"]={Color=Color3.fromHex"#000000",Transparency=0},
-["25"]={Color=Color3.fromHex"#404040",Transparency=0},
-["50"]={Color=Color3.fromHex"#808080",Transparency=0},
-["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
-["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
+Outline=Color3.fromHex"#FFFFFF",
+Text=Color3.fromHex"#FFFFFF",
+Placeholder=Color3.fromHex"#FFFFFF",
 Background=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
 ["25"]={Color=Color3.fromHex"#404040",Transparency=0},
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 Button=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
 ["25"]={Color=Color3.fromHex"#404040",Transparency=0},
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 
 Icon=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
@@ -3045,7 +3027,7 @@ Icon=aa:Gradient({
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 
 Toggle=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
@@ -3053,21 +3035,21 @@ Toggle=aa:Gradient({
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 Slider=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
 ["25"]={Color=Color3.fromHex"#404040",Transparency=0},
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 Checkbox=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
 ["25"]={Color=Color3.fromHex"#404040",Transparency=0},
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 
 PanelBackground=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
@@ -3075,7 +3057,7 @@ PanelBackground=aa:Gradient({
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 PanelBackgroundTransparency=0.95,
 
 SliderIcon=aa:Gradient({
@@ -3084,14 +3066,14 @@ SliderIcon=aa:Gradient({
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 Primary=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
 ["25"]={Color=Color3.fromHex"#404040",Transparency=0},
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 
 LabelBackground=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
@@ -3099,7 +3081,7 @@ LabelBackground=aa:Gradient({
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 LabelBackgroundTransparency=0.83,
 
 ElementBackground=aa:Gradient({
@@ -3108,7 +3090,7 @@ ElementBackground=aa:Gradient({
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 ElementBackgroundTransparency=0,
 
 Notification=aa:Gradient({
@@ -3117,21 +3099,21 @@ Notification=aa:Gradient({
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 DropdownBackground=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
 ["25"]={Color=Color3.fromHex"#404040",Transparency=0},
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 SectionBoxBackground=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
 ["25"]={Color=Color3.fromHex"#404040",Transparency=0},
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=45}),
+},{Rotation=90}),
 }
 }
 end end function a.w()
