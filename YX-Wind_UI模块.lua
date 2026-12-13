@@ -1,8 +1,5 @@
 -- YX · WindUI UI 美化模块（库已内置主题，本模块只做渐变+记忆主题）
--- 依赖：主脚本在加载本库之前必须写 _G.WindUI = WindUI
--- 导出：9 个符号到 _G，供主脚本与美化模块使用
--- 本文件 = 组件底色渐变(上深下浅) + 主题记忆 + 边框流光 + 文字流光
--- 依赖：库已内置"默认"主题；主脚本须先写 _G.Window / _G.WindUI
+-- 依赖：主脚本先写 _G.WindUI / _G.Window，再 loadstring
 local WindUI = _G.WindUI
 if not WindUI then
     error("YX-Themes: 缺失 _G.WindUI（主脚本须先写 _G.WindUI = WindUI）")
@@ -58,7 +55,6 @@ local function wallpaperFor(name)
     if type(v) == "string" then return v end
     if type(v) ~= "table" or #v == 0 then return nil end
     if pickedWallpaper[name] then return pickedWallpaper[name] end
-
     local idx = math.random(1, #v)
     if #v > 1 and lastPick[name] and v[idx] == lastPick[name] then
         idx = idx % #v + 1
@@ -94,15 +90,9 @@ local YXTheme = (function()
         if type(WindUI.Theme) == "table" and type(WindUI.Theme.Name) == "string" then
             return WindUI.Theme.Name
         end
-        local ok, name = pcall(function()
-            return WindUI:GetCurrentTheme()
-        end)
-        if ok and type(name) == "string" and name ~= "" then
-            return name
-        end
-        if type(WindUI.CurrentTheme) == "string" then
-            return WindUI.CurrentTheme
-        end
+        local ok, name = pcall(function() return WindUI:GetCurrentTheme() end)
+        if ok and type(name) == "string" and name ~= "" then return name end
+        if type(WindUI.CurrentTheme) == "string" then return WindUI.CurrentTheme end
         if type(WindUI.CurrentTheme) == "table" and WindUI.CurrentTheme.Name then
             return WindUI.CurrentTheme.Name
         end
@@ -118,28 +108,18 @@ local YXTheme = (function()
             return WindUI.Theme
         end
         local name = getName()
-        local ok, themes = pcall(function()
-            return WindUI:GetThemes()
-        end)
+        local ok, themes = pcall(function() return WindUI:GetThemes() end)
         local tbl = (ok and type(themes) == "table" and themes) or WindUI.Themes
-        if type(tbl) == "table" and type(tbl[name]) == "table" then
-            return tbl[name]
-        end
-        if type(WindUI.CurrentTheme) == "table" then
-            return WindUI.CurrentTheme
-        end
+        if type(tbl) == "table" and type(tbl[name]) == "table" then return tbl[name] end
+        if type(WindUI.CurrentTheme) == "table" then return WindUI.CurrentTheme end
         return nil
     end
 
     local function toColor3(v)
-        if typeof(v) == "Color3" then
-            return v
-        end
+        if typeof(v) == "Color3" then return v end
         if type(v) == "string" then
             local ok, c = pcall(Color3.fromHex, v)
-            if ok and typeof(c) == "Color3" then
-                return c
-            end
+            if ok and typeof(c) == "Color3" then return c end
             return nil
         end
         if type(v) == "table" then
@@ -148,19 +128,13 @@ local YXTheme = (function()
                 if kp and #kp > 0 then
                     local r, g, b = 0, 0, 0
                     for _, k in ipairs(kp) do
-                        r = r + k.Value.R
-                        g = g + k.Value.G
-                        b = b + k.Value.B
+                        r = r + k.Value.R; g = g + k.Value.G; b = b + k.Value.B
                     end
                     return Color3.new(r / #kp, g / #kp, b / #kp)
                 end
             end
-            if typeof(v.Color) == "Color3" then
-                return v.Color
-            end
-            if type(v["0"]) == "table" and typeof(v["0"].Color) == "Color3" then
-                return v["0"].Color
-            end
+            if typeof(v.Color) == "Color3" then return v.Color end
+            if type(v["0"]) == "table" and typeof(v["0"].Color) == "Color3" then return v["0"].Color end
         end
         return nil
     end
@@ -191,16 +165,12 @@ local YXTheme = (function()
         if type(name) ~= "string" or name == "" or name == lastName then return end
         lastName = name
         for _, fn in ipairs(listeners) do
-            task.spawn(function()
-                pcall(fn, name)
-            end)
+            task.spawn(function() pcall(fn, name) end)
         end
     end
 
     local function onChange(fn)
-        if type(fn) == "function" then
-            table.insert(listeners, fn)
-        end
+        if type(fn) == "function" then table.insert(listeners, fn) end
     end
 
     lastName = getName()
@@ -210,11 +180,8 @@ local YXTheme = (function()
         if Creator and type(Creator.OnThemeChange) == "function" then
             Creator:OnThemeChange(function(newTheme)
                 local name
-                if type(newTheme) == "table" then
-                    name = newTheme.Name
-                elseif type(newTheme) == "string" then
-                    name = newTheme
-                end
+                if type(newTheme) == "table" then name = newTheme.Name
+                elseif type(newTheme) == "string" then name = newTheme end
                 dispatch(name or getName())
             end)
         end
@@ -223,9 +190,7 @@ local YXTheme = (function()
     task.spawn(function()
         while task.wait(0.3) do
             local name = getName()
-            if name and name ~= lastName then
-                dispatch(name)
-            end
+            if name and name ~= lastName then dispatch(name) end
         end
     end)
 
@@ -243,29 +208,21 @@ local YXTheme = (function()
 
     local function colorToHex(c)
         return string.format("#%02X%02X%02X",
-            math.floor(c.R * 255 + 0.5),
-            math.floor(c.G * 255 + 0.5),
-            math.floor(c.B * 255 + 0.5))
+            math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
     end
 
     local function getPalette()
         local name = getName()
         if paletteCache[name] then return paletteCache[name] end
-
-        -- 返回独立副本，避免写入 openBtnText 时污染共享配色表
         local p = {}
         local source = PALETTES[name]
         if source then
-            for key, value in pairs(source) do
-                p[key] = value
-            end
+            for key, value in pairs(source) do p[key] = value end
         else
             local theme = getTable()
             local main = Color3.fromHex("#000000")
             if theme and WindUI.Creator and type(WindUI.Creator.GetThemeProperty) == "function" then
-                local ok, c = pcall(function()
-                    return WindUI.Creator:GetThemeProperty("Outline", theme)
-                end)
+                local ok, c = pcall(function() return WindUI.Creator:GetThemeProperty("Outline", theme) end)
                 if ok and typeof(c) == "Color3" then main = c end
             end
             local white = Color3.fromHex("#FFFFFF")
@@ -273,24 +230,18 @@ local YXTheme = (function()
                 waveA = main, waveB = white,
                 gradEdge = white, gradMid = main,
                 tagA = main:Lerp(white, 0.5), tagMid = main, tagB = main:Lerp(white, 0.5),
-                openBtnBg = white,
-                btnGradA = white, btnGradB = main,
+                openBtnBg = white, btnGradA = white, btnGradB = main,
                 textFlowA = main, textFlowB = white,
             }
         end
-
         p.openBtnText = getTextColor()
         paletteCache[name] = p
         return p
     end
 
     return {
-        getName = getName,
-        getTable = getTable,
-        getTextColor = getTextColor,
-        getPalette = getPalette,
-        colorToHex = colorToHex,
-        onChange = onChange,
+        getName = getName, getTable = getTable, getTextColor = getTextColor,
+        getPalette = getPalette, colorToHex = colorToHex, onChange = onChange,
     }
 end)()
 
@@ -304,18 +255,16 @@ do
     local function gradient()
         local p = YXTheme.getPalette()
         return ColorSequence.new({
-            ColorSequenceKeypoint.new(0,   p.gradEdge),
+            ColorSequenceKeypoint.new(0, p.gradEdge),
             ColorSequenceKeypoint.new(0.5, p.gradMid),
-            ColorSequenceKeypoint.new(1,   p.gradEdge),
+            ColorSequenceKeypoint.new(1, p.gradEdge),
         })
     end
 
     addGradientBorder = function(target, opts)
         if not target or not opts or not opts.name then return end
         if target:FindFirstChild(opts.name) then return end
-
         local fitTo = opts.fitTo
-
         local border = Instance.new("Frame")
         border.Name = opts.name
         border.BackgroundTransparency = 1
@@ -352,20 +301,13 @@ do
         grad.Color = gradient()
         grad.Parent = stroke
 
-        borders[border] = {
-            grad = grad, stroke = stroke,
-            thickness = opts.thickness or 2, pulse = opts.pulse, fitTo = fitTo,
-        }
+        borders[border] = { grad = grad, stroke = stroke, thickness = opts.thickness or 2, pulse = opts.pulse, fitTo = fitTo }
     end
 
     YXTheme.onChange(function()
         local seq = gradient()
         for border, r in pairs(borders) do
-            if border.Parent then
-                r.grad.Color = seq
-            else
-                borders[border] = nil
-            end
+            if border.Parent then r.grad.Color = seq else borders[border] = nil end
         end
     end)
 
@@ -378,17 +320,13 @@ do
             if alive and r.fitTo then
                 local f = r.fitTo
                 if not f.Parent then
-                    border:Destroy()
-                    borders[border] = nil
-                    alive = false
+                    border:Destroy(); borders[border] = nil; alive = false
                 else
                     local w, h = f.AbsoluteSize.X, f.AbsoluteSize.Y
                     if w >= 40 and h >= 40 then
                         local host = border.Parent
                         border.Size = UDim2.fromOffset(w, h)
-                        border.Position = UDim2.fromOffset(
-                            f.AbsolutePosition.X - host.AbsolutePosition.X,
-                            f.AbsolutePosition.Y - host.AbsolutePosition.Y)
+                        border.Position = UDim2.fromOffset(f.AbsolutePosition.X - host.AbsolutePosition.X, f.AbsolutePosition.Y - host.AbsolutePosition.Y)
                         border.Visible = true
                     else
                         border.Visible = false
@@ -397,9 +335,7 @@ do
             end
             if alive then
                 r.grad.Rotation = (r.grad.Rotation + Speed * dt) % 360
-                if r.pulse then
-                    r.stroke.Thickness = r.thickness + math.sin(now * 3) * 0.4
-                end
+                if r.pulse then r.stroke.Thickness = r.thickness + math.sin(now * 3) * 0.4 end
             else
                 borders[border] = nil
             end
@@ -408,9 +344,7 @@ do
 end
 
 YXTheme.onChange(function(name)
-    if isAllowedTheme(name) then
-        ThemeMemory.save(name)
-    end
+    if isAllowedTheme(name) then ThemeMemory.save(name) end
 end)
 
 _G.savedTheme        = savedTheme
@@ -423,38 +357,26 @@ _G.onEnterTheme      = onEnterTheme
 _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
--- ================================================================
--- 组件渐变（照搬 v1.0 能渲染版本：乘法 shade + 遍历所有 Themes）
--- 参数：shade 顶 x0.50 / 底 x1.28
--- ================================================================
+-- 组件渐变
 local GRADIENT_ROTATION = 90
-local DARKEN  = 0.50   -- 顶部 = 基准色 x 0.50（深色）
-local LIGHTEN = 1.28   -- 底部 = 基准色 x 1.28（亮色）
+local DARKEN  = 0.50
+local LIGHTEN = 0.28
 
 local BG_FIELDS = {
-    "ElementBackground",
-    "Toggle",
-    "Button",
-    "Background",
-    "Dialog",
-    "TabBackground",
-    "DropdownBackground",
-    "DropdownTabBackground",
-    "LabelBackground",
-    "Notification",
-    "SectionBoxBackground",
-    "Slider",
-    "Checkbox",
-    "Primary",
+    "ElementBackground", "Toggle", "Button", "Background", "Dialog",
+    "TabBackground", "DropdownBackground", "DropdownTabBackground",
+    "LabelBackground", "Notification", "SectionBoxBackground",
+    "Slider", "Checkbox", "Primary",
 }
 
 local function clamp(v, lo, hi)
     return math.clamp and math.clamp(v, lo, hi) or math.max(lo, math.min(hi, v))
 end
 
-local function shade(c, f)
-    return Color3.new(clamp(c.R * f, 0, 1), clamp(c.G * f, 0, 1), clamp(c.B * f, 0, 1))
-end
+local BLACK3 = Color3.new(0, 0, 0)
+local WHITE3 = Color3.new(1, 1, 1)
+local function darken(c, amt) return c:Lerp(BLACK3, clamp(amt, 0, 1)) end
+local function lighten(c, amt) return c:Lerp(WHITE3, clamp(amt, 0, 1)) end
 
 local function toColor3(value, theme)
     local t = typeof(value)
@@ -504,10 +426,10 @@ local function applyTheme(theme)
             if typeof(base) == "Color3" then cache[field] = base end
         end
         if base and type(WindUI.Gradient) == "function" then
-            local ok = pcall(function()
+            pcall(function()
                 theme[field] = WindUI:Gradient({
-                    ["0"]   = { Color = shade(base, DARKEN),  Transparency = 0 },
-                    ["100"] = { Color = shade(base, LIGHTEN), Transparency = 0 },
+                    ["0"]   = { Color = darken(base, DARKEN),  Transparency = 0 },
+                    ["100"] = { Color = lighten(base, LIGHTEN), Transparency = 0 },
                 }, { Rotation = GRADIENT_ROTATION })
             end)
         end
@@ -516,9 +438,7 @@ end
 
 local function run()
     if type(WindUI.Themes) ~= "table" then return end
-    for _, theme in pairs(WindUI.Themes) do
-        applyTheme(theme)
-    end
+    for _, theme in pairs(WindUI.Themes) do applyTheme(theme) end
     local ok, current = pcall(function() return WindUI:GetCurrentTheme() end)
     if ok and current and WindUI.Themes[current] then
         pcall(function() WindUI:SetTheme(current) end)
@@ -527,9 +447,63 @@ end
 
 run()
 if type(WindUI.OnThemeChange) == "function" then
-    pcall(function()
-        WindUI:OnThemeChange(function()
-            task.defer(run)
-        end)
+    pcall(function() WindUI:OnThemeChange(function() task.defer(run) end) end)
+end
+
+-- 实例级兜底：直接给真实底色对象挂渐变 + 心跳维持
+do
+    local Run = game:GetService("RunService")
+    local targets = setmetatable({}, { __mode = "k" })
+    local COLOR = Color3.fromHex("#101010")
+
+    local function want(inst)
+        if typeof(inst) ~= "Instance" then return false end
+        if not (inst:IsA("ImageLabel") or inst:IsA("Frame")) then return false end
+        local n = inst.Name
+        if n == "GlassBackground" or n == "Main" or n == "Background" then return true end
+        return false
+    end
+
+    local function attach(inst)
+        if not want(inst) then return end
+        if targets[inst] then return end
+        if inst:FindFirstChild("LibraryGradient") then return end
+        local g = inst:FindFirstChild("YXGrad")
+        if not g then
+            g = Instance.new("UIGradient")
+            g.Name = "YXGrad"
+            g.Rotation = 90
+            g.Parent = inst
+        end
+        g.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, COLOR:Lerp(Color3.new(0,0,0), 0.5)),
+            ColorSequenceKeypoint.new(1, COLOR:Lerp(Color3.new(1,1,1), 0.35)),
+        })
+        targets[inst] = g
+        if inst:IsA("ImageLabel") then
+            inst.ImageColor3 = Color3.new(1,1,1)
+        else
+            inst.BackgroundColor3 = Color3.new(1,1,1)
+        end
+    end
+
+    local gui = WindUI.ScreenGui
+    if typeof(gui) == "Instance" then
+        for _, d in ipairs(gui:GetDescendants()) do attach(d) end
+        gui.DescendantAdded:Connect(function(inst) task.defer(attach, inst) end)
+    end
+
+    Run.RenderStepped:Connect(function()
+        for inst in pairs(targets) do
+            if inst.Parent then
+                if inst:IsA("ImageLabel") and inst.ImageColor3 ~= Color3.new(1,1,1) then
+                    inst.ImageColor3 = Color3.new(1,1,1)
+                elseif inst:IsA("Frame") and inst.BackgroundColor3 ~= Color3.new(1,1,1) then
+                    inst.BackgroundColor3 = Color3.new(1,1,1)
+                end
+            else
+                targets[inst] = nil
+            end
+        end
     end)
 end
