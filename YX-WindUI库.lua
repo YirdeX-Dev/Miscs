@@ -14234,7 +14234,7 @@ aa.Themes=a.load'v'(aa,as)
 
 as.Themes=aa.Themes
 
-aa:SetTheme"默认"
+aa:SetTheme"Dark"
 aa:SetLanguage(as.Language)
 
 function aa.CreateWindow(az,aA)
@@ -14262,7 +14262,7 @@ end
 
 local b=true
 
-local d=aa.Themes[aA.Theme or"默认"]
+local d=aa.Themes[aA.Theme or"Dark"]
 
 
 as.SetTheme(d)
