@@ -3133,6 +3133,7 @@ SectionBoxBackground=aa:Gradient({
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
 },{Rotation=45}),
 }
+}
 end end function a.w()
 
 local aa={}
