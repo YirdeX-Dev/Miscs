@@ -1,6 +1,8 @@
 -- YX-Theme.lua（链接版 · 全源融合版）
 -- 依赖：主脚本在加载本库之前必须写 _G.WindUI = WindUI
 -- 导出：9 个符号到 _G，供主脚本与美化模块使用
+-- 本文件 = 主题库(默认·黑白渐变 + 五条悟壁纸 + 边框 + 打开按钮 + 标签流光 + 文字流光等)
+--          + 组件底色渐变(上深下浅 · 开关/按钮/通知/下拉/章节)
 local WindUI = _G.WindUI
 if not WindUI then
     error("YX-Themes: 缺失 _G.WindUI（主脚本须先写 _G.WindUI = WindUI）")
@@ -456,9 +458,9 @@ _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
 -- ================================================================
--- 通用 UI 美化（已融合，不在单独模块）
--- 遍历【所有主题】逐个字段套「上深下浅」渐变
--- 参数取自黑曜石美化模块：Darken 0.50 / Lighten 0.28 / Rotation 90
+-- 通用 UI 美化（独立于主题定义，不在 AddTheme 内）
+-- 按当前主题颜色自动做「上深下浅」渐变，覆盖：
+-- 开关底 / 组件底(按钮) / 通知底 / 下拉底 / 章节底
 -- ================================================================
 local yxBaseCache = {}
 
@@ -513,7 +515,6 @@ end
 
 local function yxApplyComponentGradient()
     if type(WindUI.Themes) ~= "table" then return end
-    -- 遍历所有主题（关键：不管库实际读的是哪个表，都覆盖到）
     for themeName, theme in pairs(WindUI.Themes) do
         yxGradientForTheme(themeName, theme)
     end
@@ -526,4 +527,68 @@ end
 yxApplyComponentGradient()
 YXTheme.onChange(function()
     yxApplyComponentGradient()
-end) 
+end)
+
+-- ================================================================
+-- 实例级渐变（直接给真实 GUI 对象挂 UIGradient，防止被主题覆盖）
+-- 主题字段渐变可能被库的 ThemeTag/透明度冲掉；这里直接作用于对象，必定渲染
+-- ================================================================
+do
+    local NAMES = {
+        GlassBackground = true,
+        Background      = true,
+        Main            = true,
+        Bar             = true,
+        Container       = true,
+    }
+    local cache = setmetatable({}, { __mode = "k" })
+
+    local function targetOf(inst)
+        if typeof(inst) ~= "Instance" then return nil end
+        if not (inst:IsA("Frame") or inst:IsA("ImageLabel") or inst:IsA("ImageButton") or inst:IsA("TextButton") or inst:IsA("TextBox")) then return nil end
+        local n = inst.Name
+        if not (NAMES[n] or string.find(n, "Background") ~= nil) then return nil end
+        if inst:FindFirstChild("LibraryGradient") then return nil end
+        return inst
+    end
+
+    local function paint(inst)
+        if not targetOf(inst) then return end
+        local isImg = inst:IsA("ImageLabel") or inst:IsA("ImageButton")
+
+        local base = cache[inst]
+        if typeof(base) ~= "Color3" then
+            base = isImg and inst.ImageColor3 or inst.BackgroundColor3
+            cache[inst] = base
+        end
+        if typeof(base) ~= "Color3" then return end
+
+        local g = inst:FindFirstChild("YX_FillGrad")
+        if not g then
+            g = Instance.new("UIGradient")
+            g.Name = "YX_FillGrad"
+            g.Rotation = 90
+            g.Parent = inst
+        end
+        g.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, base:Lerp(Color3.new(0, 0, 0), 0.50)),
+            ColorSequenceKeypoint.new(1, base:Lerp(Color3.new(1, 1, 1), 0.28)),
+        })
+
+        if isImg then
+            inst.ImageColor3 = Color3.new(1, 1, 1)
+        else
+            inst.BackgroundColor3 = Color3.new(1, 1, 1)
+        end
+    end
+
+    local gui = WindUI.ScreenGui
+    if typeof(gui) == "Instance" then
+        for _, d in ipairs(gui:GetDescendants()) do
+            paint(d)
+        end
+        gui.DescendantAdded:Connect(function(inst)
+            task.defer(paint, inst)
+        end)
+    end
+end
