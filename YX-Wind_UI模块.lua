@@ -1,8 +1,6 @@
 -- YX-Theme.lua（链接版 · 全源融合版）
 -- 依赖：主脚本在加载本库之前必须写 _G.WindUI = WindUI
 -- 导出：9 个符号到 _G，供主脚本与美化模块使用
--- 本文件 = 主题库(默认·黑白渐变 + 五条悟壁纸 + 边框 + 打开按钮 + 标签流光 + 文字流光等)
---          + 组件底色渐变(上深下浅 · 开关/按钮/通知/下拉/章节)
 local WindUI = _G.WindUI
 if not WindUI then
     error("YX-Themes: 缺失 _G.WindUI（主脚本须先写 _G.WindUI = WindUI）")
@@ -286,7 +284,6 @@ local YXTheme = (function()
         local name = getName()
         if paletteCache[name] then return paletteCache[name] end
 
-        -- 返回独立副本，避免写入 openBtnText 时污染共享配色表
         local p = {}
         local source = PALETTES[name]
         if source then
@@ -457,138 +454,96 @@ _G.onEnterTheme      = onEnterTheme
 _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
--- ================================================================
--- 通用 UI 美化（独立于主题定义，不在 AddTheme 内）
--- 按当前主题颜色自动做「上深下浅」渐变，覆盖：
--- 开关底 / 组件底(按钮) / 通知底 / 下拉底 / 章节底
--- ================================================================
-local yxBaseCache = {}
+-- 激活默认主题（关键：AddTheme 注册后必须 SetTheme 才会生效）
+WindUI:SetTheme("默认")
 
-local YX_GRAD_FIELDS = {
-    "Background",           -- 窗口/面板底色
-    "Dialog",               -- 对话框底
-    "Toggle",               -- 开关底
-    "ElementBackground",    -- 组件底（含 Input 输入框外框）
-    "Placeholder",          -- Input 输入框内部填充
-    "LabelBackground",      -- Input 内层盒子 / 标签底
-    "Notification",         -- 通知底
-    "DropdownBackground",   -- 下拉底
-    "SectionBoxBackground", -- 章节底
-    "Button",               -- 按钮底
-    "TabBackground",        -- 标签页底
-    "Slider",               -- 滑块底
-    "Checkbox",             -- 复选框底
-    "Primary",              -- 主色
+-- ================================================================
+-- 组件渐变（照搬 v1.0 能渲染版本：乘法 shade + 遍历所有 Themes）
+-- ================================================================
+local GRADIENT_ROTATION = 90
+local DARKEN  = 0.50   -- 顶部 = 基准色 x 0.50
+local LIGHTEN = 1.28   -- 底部 = 基准色 x 1.28
+
+local BG_FIELDS = {
+    "ElementBackground", "Toggle", "Button", "Background", "Dialog",
+    "TabBackground", "DropdownBackground", "DropdownTabBackground",
+    "LabelBackground", "Notification", "SectionBoxBackground",
+    "Slider", "Checkbox", "Primary",
 }
 
-local function yxGradientForTheme(themeName, theme)
+local function clamp(v, lo, hi)
+    return math.clamp and math.clamp(v, lo, hi) or math.max(lo, math.min(hi, v))
+end
+
+local function shade(c, f)
+    return Color3.new(clamp(c.R * f, 0, 1), clamp(c.G * f, 0, 1), clamp(c.B * f, 0, 1))
+end
+
+local function toColor3(value, theme)
+    local t = typeof(value)
+    if t == "Color3" then return value end
+    if t == "string" then
+        local ok, c = pcall(Color3.fromHex, value)
+        if ok then return c end
+    end
+    if t == "table" then
+        if typeof(value.Color) == "Color3" then return value.Color end
+        if typeof(value.Color) == "ColorSequence" then
+            local kp = value.Color.Keypoints
+            if kp and #kp > 0 then return kp[math.ceil(#kp / 2)].Value end
+        end
+        local z = value["0"] or value["50"] or value["100"]
+        if z then return toColor3(z.Color, theme) end
+    end
+    if t == "function" then
+        local ok, c = pcall(value, theme)
+        if ok then return toColor3(c, theme) end
+    end
+    return nil
+end
+
+local function getField(theme, field)
+    if type(theme) ~= "table" then return nil end
+    local v = theme[field]
+    if v ~= nil then return v end
+    local dark = type(WindUI.Themes) == "table" and WindUI.Themes.Dark or nil
+    if type(dark) == "table" then return dark[field] end
+    return nil
+end
+
+local function applyTheme(theme)
     if type(theme) ~= "table" then return end
-
-    local cache = yxBaseCache[themeName]
-    if type(cache) ~= "table" then
-        cache = {}
-        yxBaseCache[themeName] = cache
-    end
-
-    for _, key in ipairs(YX_GRAD_FIELDS) do
-        local base = cache[key]
-        if typeof(base) ~= "Color3" then
-            local v = theme[key]
-            if typeof(v) == "Color3" then
-                base = v
-            elseif typeof(v) == "table" and typeof(v.Color) == "ColorSequence" then
-                local kp = v.Color.Keypoints
-                base = kp[math.ceil(#kp / 2)].Value
-            end
-            if typeof(base) ~= "Color3" then base = theme.ElementBackground end
-            if typeof(base) ~= "Color3" then base = theme.Background end
-            if typeof(base) ~= "Color3" then base = Color3.fromHex("#808080") end
-            cache[key] = base
+    for _, field in ipairs(BG_FIELDS) do
+        local raw = getField(theme, field)
+        local base = toColor3(raw, theme)
+        if base and type(WindUI.Gradient) == "function" then
+            local ok = pcall(function()
+                theme[field] = WindUI:Gradient({
+                    ["0"]   = { Color = shade(base, DARKEN),  Transparency = 0 },
+                    ["100"] = { Color = shade(base, LIGHTEN), Transparency = 0 },
+                }, { Rotation = GRADIENT_ROTATION })
+            end)
+            if not ok then theme[field] = raw end
         end
-
-        theme[key] = WindUI:Gradient({
-            ["0"]   = { Color = base:Lerp(Color3.new(0, 0, 0), 0.50), Transparency = 0 },
-            ["100"] = { Color = base:Lerp(Color3.new(1, 1, 1), 0.28), Transparency = 0 },
-        }, { Rotation = 90 })
     end
 end
 
-local function yxApplyComponentGradient()
+local function run()
     if type(WindUI.Themes) ~= "table" then return end
-    for themeName, theme in pairs(WindUI.Themes) do
-        yxGradientForTheme(themeName, theme)
+    for _, theme in pairs(WindUI.Themes) do
+        applyTheme(theme)
     end
-    local ok, cur = pcall(function() return YXTheme.getName() end)
-    if ok and cur then
-        pcall(function() WindUI:SetTheme(cur) end)
+    local ok, current = pcall(function() return WindUI:GetCurrentTheme() end)
+    if ok and current and WindUI.Themes[current] then
+        pcall(function() WindUI:SetTheme(current) end)
     end
 end
 
-yxApplyComponentGradient()
-YXTheme.onChange(function()
-    yxApplyComponentGradient()
-end)
-
--- ================================================================
--- 实例级渐变（直接给真实 GUI 对象挂 UIGradient，防止被主题覆盖）
--- 主题字段渐变可能被库的 ThemeTag/透明度冲掉；这里直接作用于对象，必定渲染
--- ================================================================
-do
-    local NAMES = {
-        GlassBackground = true,
-        Background      = true,
-        Main            = true,
-        Bar             = true,
-        Container       = true,
-    }
-    local cache = setmetatable({}, { __mode = "k" })
-
-    local function targetOf(inst)
-        if typeof(inst) ~= "Instance" then return nil end
-        if not (inst:IsA("Frame") or inst:IsA("ImageLabel") or inst:IsA("ImageButton") or inst:IsA("TextButton") or inst:IsA("TextBox")) then return nil end
-        local n = inst.Name
-        if not (NAMES[n] or string.find(n, "Background") ~= nil) then return nil end
-        if inst:FindFirstChild("LibraryGradient") then return nil end
-        return inst
-    end
-
-    local function paint(inst)
-        if not targetOf(inst) then return end
-        local isImg = inst:IsA("ImageLabel") or inst:IsA("ImageButton")
-
-        local base = cache[inst]
-        if typeof(base) ~= "Color3" then
-            base = isImg and inst.ImageColor3 or inst.BackgroundColor3
-            cache[inst] = base
-        end
-        if typeof(base) ~= "Color3" then return end
-
-        local g = inst:FindFirstChild("YX_FillGrad")
-        if not g then
-            g = Instance.new("UIGradient")
-            g.Name = "YX_FillGrad"
-            g.Rotation = 90
-            g.Parent = inst
-        end
-        g.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, base:Lerp(Color3.new(0, 0, 0), 0.50)),
-            ColorSequenceKeypoint.new(1, base:Lerp(Color3.new(1, 1, 1), 0.28)),
-        })
-
-        if isImg then
-            inst.ImageColor3 = Color3.new(1, 1, 1)
-        else
-            inst.BackgroundColor3 = Color3.new(1, 1, 1)
-        end
-    end
-
-    local gui = WindUI.ScreenGui
-    if typeof(gui) == "Instance" then
-        for _, d in ipairs(gui:GetDescendants()) do
-            paint(d)
-        end
-        gui.DescendantAdded:Connect(function(inst)
-            task.defer(paint, inst)
+run()
+if type(WindUI.OnThemeChange) == "function" then
+    pcall(function()
+        WindUI:OnThemeChange(function()
+            task.defer(run)
         end)
-    end
+    end)
 end
