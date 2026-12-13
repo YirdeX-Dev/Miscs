@@ -3027,7 +3027,7 @@ Icon=aa:Gradient({
 ["50"]={Color=Color3.fromHex"#808080",Transparency=0},
 ["75"]={Color=Color3.fromHex"#BFBFBF",Transparency=0},
 ["100"]={Color=Color3.fromHex"#FFFFFF",Transparency=0},
-},{Rotation=90}),
+},{Rotation=45}),
 
 Toggle=aa:Gradient({
 ["0"]={Color=Color3.fromHex"#000000",Transparency=0},
