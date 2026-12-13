@@ -1,8 +1,8 @@
--- YX-Theme.lua（链接版 · 全源融合版）
+-- YX · WindUI UI 美化模块（库已内置主题，本模块只做渐变+记忆主题）
 -- 依赖：主脚本在加载本库之前必须写 _G.WindUI = WindUI
 -- 导出：9 个符号到 _G，供主脚本与美化模块使用
--- 本文件 = 主题库(默认·黑白渐变 + 五条悟壁纸 + 边框 + 打开按钮 + 标签流光 + 文字流光等)
---          + 组件底色渐变(上深下浅 · 开关/按钮/通知/下拉/章节)
+-- 本文件 = 组件底色渐变(上深下浅) + 主题记忆 + 边框流光 + 文字流光
+-- 依赖：库已内置"默认"主题；主脚本须先写 _G.Window / _G.WindUI
 local WindUI = _G.WindUI
 if not WindUI then
     error("YX-Themes: 缺失 _G.WindUI（主脚本须先写 _G.WindUI = WindUI）")
@@ -81,40 +81,6 @@ local function onEnterTheme(name)
 end
 
 local onUserCardClick = function() end
-
-WindUI:AddTheme({
-    Name = "默认",
-    Accent = Color3.fromHex("#18181b"),
-    Dialog = Color3.fromHex("#1a1a1a"),
-    Outline = Color3.fromHex("#FFFFFF"),
-    Text = Color3.fromHex("#FFFFFF"),
-    Placeholder = Color3.fromHex("#a1a1a1"),
-    Background = Color3.fromHex("#101010"),
-    Button = Color3.fromHex("#2A2A2C"),
-    Icon = WindUI:Gradient({
-        ["0"] = { Color = Color3.fromHex("#000000"), Transparency = 0 },
-        ["100"] = { Color = Color3.fromHex("#FFFFFF"), Transparency = 0 },
-    }, { Rotation = 45 }),
-    Toggle = Color3.fromHex("#808080"),
-    Slider = Color3.fromHex("#808080"),
-    Checkbox = Color3.fromHex("#808080"),
-
-    PanelBackground = Color3.fromHex("#FFFFFF"),
-    PanelBackgroundTransparency = 0.95,
-
-    SliderIcon = Color3.fromHex("#908F95"),
-    Primary = Color3.fromHex("#808080"),
-
-    LabelBackground = Color3.fromHex("#000000"),
-    LabelBackgroundTransparency = 0.83,
-
-    ElementBackground = Color3.fromHex("#2A2A2C"),
-    ElementBackgroundTransparency = 0,
-
-    Notification = Color3.fromHex("#000000"),
-    DropdownBackground = Color3.fromHex("#000000"),
-    SectionBoxBackground = Color3.fromHex("#808080"),
-})
 
 local YXTheme = (function()
     local listeners = {}
@@ -458,87 +424,112 @@ _G.YXTheme           = YXTheme
 _G.addGradientBorder = addGradientBorder
 
 -- ================================================================
--- 通用 UI 美化（独立于主题定义，不在 AddTheme 内）
--- 按当前主题颜色自动做「上深下浅」渐变，覆盖：
--- 开关底 / 组件底(按钮) / 通知底 / 下拉底 / 章节底
--- 只保留这一套渐变机制：库的 UpdateTheme 会把主题字段里的渐变表
--- 挂成对象上的 LibraryGradient，不会再被主题纯色覆盖。
+-- 组件渐变（照搬 v1.0 能渲染版本：乘法 shade + 遍历所有 Themes）
+-- 参数：shade 顶 x0.50 / 底 x1.28
 -- ================================================================
-local YX_GRAD_FIELDS = {
-    "Background",           -- 窗口/面板底色
-    "Dialog",               -- 对话框底
-    "Toggle",               -- 开关底
-    "ElementBackground",    -- 组件底（含 Input 输入框外框）
-    "LabelBackground",      -- Input 内层盒子 / 标签底
-    "Notification",         -- 通知底
-    "DropdownBackground",   -- 下拉底
-    "SectionBoxBackground", -- 章节底
-    "Button",               -- 按钮底
-    "TabBackground",        -- 标签页底
-    "Slider",               -- 滑块底
-    "Checkbox",             -- 复选框底
-    "Primary",              -- 主色
+local GRADIENT_ROTATION = 90
+local DARKEN  = 0.50   -- 顶部 = 基准色 x 0.50（深色）
+local LIGHTEN = 1.28   -- 底部 = 基准色 x 1.28（亮色）
+
+local BG_FIELDS = {
+    "ElementBackground",
+    "Toggle",
+    "Button",
+    "Background",
+    "Dialog",
+    "TabBackground",
+    "DropdownBackground",
+    "DropdownTabBackground",
+    "LabelBackground",
+    "Notification",
+    "SectionBoxBackground",
+    "Slider",
+    "Checkbox",
+    "Primary",
 }
 
--- 每张主题表只记录一次原始基准色，避免多次应用时颜色叠加/漂移
-local yxBaseCache = setmetatable({}, { __mode = "k" })
-
-local function yxOriginalColor(theme, key)
-    local v = theme[key]
-    if typeof(v) == "Color3" then return v end
-    if typeof(v) == "table" and typeof(v.Color) == "ColorSequence" then
-        local kp = v.Color.Keypoints
-        return kp[math.ceil(#kp / 2)].Value
-    end
+local function clamp(v, lo, hi)
+    return math.clamp and math.clamp(v, lo, hi) or math.max(lo, math.min(hi, v))
 end
 
-local function yxGradientForTheme(themeName, theme)
+local function shade(c, f)
+    return Color3.new(clamp(c.R * f, 0, 1), clamp(c.G * f, 0, 1), clamp(c.B * f, 0, 1))
+end
+
+local function toColor3(value, theme)
+    local t = typeof(value)
+    if t == "Color3" then return value end
+    if t == "string" then
+        local ok, c = pcall(Color3.fromHex, value)
+        if ok then return c end
+    end
+    if t == "table" then
+        if typeof(value.Color) == "Color3" then return value.Color end
+        if typeof(value.Color) == "ColorSequence" then
+            local kp = value.Color.Keypoints
+            if kp and #kp > 0 then return kp[math.ceil(#kp / 2)].Value end
+        end
+        local z = value["0"] or value["50"] or value["100"]
+        if z then return toColor3(z.Color, theme) end
+    end
+    if t == "function" then
+        local ok, c = pcall(value, theme)
+        if ok then return toColor3(c, theme) end
+    end
+    return nil
+end
+
+local function getField(theme, field)
+    if type(theme) ~= "table" then return nil end
+    local v = theme[field]
+    if v ~= nil then return v end
+    local base = type(WindUI.Themes) == "table" and WindUI.Themes["默认"] or nil
+    if type(base) == "table" then return base[field] end
+    return nil
+end
+
+local baseCache = setmetatable({}, { __mode = "k" })
+
+local function applyTheme(theme)
     if type(theme) ~= "table" then return end
-
-    local base = yxBaseCache[theme]
-    if not base then
-        base = {}
-        for _, key in ipairs(YX_GRAD_FIELDS) do
-            local c = yxOriginalColor(theme, key)
-            if typeof(c) == "Color3" then base[key] = c end
-        end
-        local fallback = base.ElementBackground or base.Background or Color3.fromHex("#808080")
-        for _, key in ipairs(YX_GRAD_FIELDS) do
-            if not base[key] then base[key] = fallback end
-        end
-        yxBaseCache[theme] = base
+    local cache = baseCache[theme]
+    if type(cache) ~= "table" then
+        cache = {}
+        baseCache[theme] = cache
     end
-
-    for _, key in ipairs(YX_GRAD_FIELDS) do
-        theme[key] = WindUI:Gradient({
-            ["0"]   = { Color = base[key]:Lerp(Color3.new(0, 0, 0), 0.50), Transparency = 0 },
-            ["100"] = { Color = base[key]:Lerp(Color3.new(1, 1, 1), 0.28), Transparency = 0 },
-        }, { Rotation = 90 })
+    for _, field in ipairs(BG_FIELDS) do
+        local base = cache[field]
+        if typeof(base) ~= "Color3" then
+            base = toColor3(getField(theme, field), theme)
+            if typeof(base) == "Color3" then cache[field] = base end
+        end
+        if base and type(WindUI.Gradient) == "function" then
+            local ok = pcall(function()
+                theme[field] = WindUI:Gradient({
+                    ["0"]   = { Color = shade(base, DARKEN),  Transparency = 0 },
+                    ["100"] = { Color = shade(base, LIGHTEN), Transparency = 0 },
+                }, { Rotation = GRADIENT_ROTATION })
+            end)
+        end
     end
 end
 
--- 重入锁：SetTheme 会触发主题回调，回调又进来，必须挡住
-local yxApplying = false
-
-local function yxApplyComponentGradient()
-    if yxApplying then return end
-    yxApplying = true
-
-    if type(WindUI.Themes) == "table" then
-        for themeName, theme in pairs(WindUI.Themes) do
-            yxGradientForTheme(themeName, theme)
-        end
+local function run()
+    if type(WindUI.Themes) ~= "table" then return end
+    for _, theme in pairs(WindUI.Themes) do
+        applyTheme(theme)
     end
-
-    -- 只刷新已注册对象，绝不调用 SetTheme（否则回调再入导致 80 层重入）
-    if WindUI.Creator and type(WindUI.Creator.UpdateTheme) == "function" then
-        pcall(function() WindUI.Creator.UpdateTheme(nil, false) end)
+    local ok, current = pcall(function() return WindUI:GetCurrentTheme() end)
+    if ok and current and WindUI.Themes[current] then
+        pcall(function() WindUI:SetTheme(current) end)
     end
-
-    yxApplying = false
 end
 
-yxApplyComponentGradient()
-YXTheme.onChange(function()
-    yxApplyComponentGradient()
-end)
+run()
+if type(WindUI.OnThemeChange) == "function" then
+    pcall(function()
+        WindUI:OnThemeChange(function()
+            task.defer(run)
+        end)
+    end)
+end
