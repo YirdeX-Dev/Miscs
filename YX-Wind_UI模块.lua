@@ -517,15 +517,25 @@ local function yxGradientForTheme(themeName, theme)
     end
 end
 
+-- 重入锁：SetTheme 会触发主题回调，回调又进来，必须挡住
+local yxApplying = false
+
 local function yxApplyComponentGradient()
-    if type(WindUI.Themes) ~= "table" then return end
-    for themeName, theme in pairs(WindUI.Themes) do
-        yxGradientForTheme(themeName, theme)
+    if yxApplying then return end
+    yxApplying = true
+
+    if type(WindUI.Themes) == "table" then
+        for themeName, theme in pairs(WindUI.Themes) do
+            yxGradientForTheme(themeName, theme)
+        end
     end
-    local ok, cur = pcall(function() return YXTheme.getName() end)
-    if ok and cur then
-        pcall(function() WindUI:SetTheme(cur) end)
+
+    -- 只刷新已注册对象，绝不调用 SetTheme（否则回调再入导致 80 层重入）
+    if WindUI.Creator and type(WindUI.Creator.UpdateTheme) == "function" then
+        pcall(function() WindUI.Creator.UpdateTheme(nil, false) end)
     end
+
+    yxApplying = false
 end
 
 yxApplyComponentGradient()
